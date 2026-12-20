@@ -1,0 +1,1384 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>L'affaire Aurelis</title>
+<meta name="description" content="Jeu d'enquête policière pour 2 à 4 joueurs. Créez une partie, partagez le code, chacun prend un dossier.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital@1&family=Special+Elite&display=swap">
+<style>html{color-scheme:light}</style>
+<style>
+/* Concept : salle d'enquête de nuit. Fond bleu ardoise, gyrophare rouge/bleu en haut, pièces du dossier sur papier gris clair. */
+:root {
+  --bg: #e8ebf0;
+  --bg2: #dde2ea;
+  --card: #ffffff;
+  --card2: #f3f5f8;
+  --line: #c4ccd8;
+  --fg: #151b26;
+  --muted: #56627a;
+  --red: #c62d36;
+  --red-soft: #f9dfe1;
+  --blue: #1f5fd1;
+  --blue-soft: #dde8fb;
+  --paper: #fbfbfa;
+  --paper-ink: #1b1f27;
+  --paper-line: #cfd3da;
+  --good: #2c7a56;
+  --warn: #9a6b00;
+  --d-rouge: #c62d36;
+  --d-bleu: #1f5fd1;
+  --d-vert: #2c7a56;
+  --d-jaune: #9a6b00;
+  --d-central: #3a4660;
+  --d-noir: #20242c;
+  --shadow: 0 1px 2px rgba(15, 25, 45, .08), 0 8px 24px rgba(15, 25, 45, .08);
+  --f-display: "Barlow Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  --f-type: "Special Elite", "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1118; --bg2: #101722; --card: #161e2b; --card2: #1c2535; --line: #2a3548;
+    --fg: #e7ebf2; --muted: #93a0b5; --red: #ef5059; --red-soft: #3a1c21; --blue: #5b9bff;
+    --blue-soft: #16294a; --paper: #e5e7eb; --paper-ink: #151a22; --paper-line: #b9bfc9;
+    --good: #5cc79a; --warn: #e3b448;
+    --d-rouge: #ef5059; --d-bleu: #5b9bff; --d-vert: #5cc79a; --d-jaune: #e3b448; --d-central: #8fa0c0; --d-noir: #0a0d12;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 30px rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1118; --bg2: #101722; --card: #161e2b; --card2: #1c2535; --line: #2a3548;
+  --fg: #e7ebf2; --muted: #93a0b5; --red: #ef5059; --red-soft: #3a1c21; --blue: #5b9bff;
+  --blue-soft: #16294a; --paper: #e5e7eb; --paper-ink: #151a22; --paper-line: #b9bfc9;
+  --good: #5cc79a; --warn: #e3b448;
+  --d-rouge: #ef5059; --d-bleu: #5b9bff; --d-vert: #5cc79a; --d-jaune: #e3b448; --d-central: #8fa0c0; --d-noir: #0a0d12;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 30px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 40px; min-height: 100vh;
+  background-image: radial-gradient(1200px 500px at 50% -120px, color-mix(in srgb, var(--blue) 14%, transparent), transparent 70%);
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: .02em; line-height: 1.05; margin: 0; text-wrap: balance; }
+p { margin: 0 0 .7em; }
+.wrap { max-width: 1180px; margin: 0 auto; }
+
+/* gyrophare */
+.beacon { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 4px; z-index: 50;
+  background: linear-gradient(90deg, var(--red) 0 25%, var(--blue) 25% 50%, var(--red) 50% 75%, var(--blue) 75% 100%); background-size: 200% 100%;
+  animation: sweep 6s linear infinite; }
+@keyframes sweep { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .beacon { animation: none; } * { scroll-behavior: auto !important; } }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 49; }
+
+/* en-tête */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 40; padding: 14px 0 10px; margin-top: 4px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); }
+.top .wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; margin-right: auto; background: none; border: 0; padding: 0; text-align: left; }
+.brand .mark { width: 38px; height: 38px; flex: none; }
+.brand b { display: block; font-family: var(--f-display); font-size: 22px; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
+.brand small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; margin-top: 3px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 12.5px; font-family: var(--f-mono); white-space: nowrap; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.chip.on i { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+.chip.off i { background: var(--warn); }
+.timer { font-family: var(--f-display); font-size: 24px; letter-spacing: .06em; padding: 2px 14px; border-radius: 6px; background: var(--d-noir); color: #f1f3f7; border: 1px solid #000; min-width: 92px; text-align: center; }
+.timer.paused { opacity: .7; }
+.timer.paused::after { content: " PAUSE"; font-size: 12px; letter-spacing: .12em; color: #9fb8ff; }
+.timer.stopped::after { content: " TERMINÉ"; font-size: 12px; letter-spacing: .12em; color: #9fb8ff; }
+.timer.low { color: #ff7078; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .55; } }
+.iconbtn { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; }
+
+/* boutons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 14px; transition: transform .08s, background .15s, border-color .15s; }
+.btn:hover { border-color: var(--muted); }
+.btn:active { transform: translateY(1px); }
+.btn.red { background: var(--red); border-color: var(--red); color: #fff; }
+.btn.red:hover { filter: brightness(1.08); }
+.btn.blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn.ghost { background: transparent; }
+.btn.sm { padding: 6px 12px; font-size: 13px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn.big { padding: 14px 26px; font-size: 16px; letter-spacing: .02em; }
+
+/* accueil */
+.hero { padding: 44px 0 20px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+.tape { display: inline-block; font-family: var(--f-display); font-weight: 700; letter-spacing: .2em; font-size: 13px; text-transform: uppercase; padding: 4px 14px; color: #fff; background: repeating-linear-gradient(-45deg, var(--red) 0 14px, #8f1f27 14px 28px); border-radius: 2px; margin-bottom: 16px; }
+.hero h1 { font-size: clamp(54px, 9vw, 104px); text-transform: uppercase; letter-spacing: .015em; }
+.hero h1 em { font-style: normal; color: var(--red); }
+.hero .lead { font-size: 17px; color: var(--muted); max-width: 52ch; margin: 18px 0 0; }
+.facts { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 22px; }
+.facts div { border-left: 3px solid var(--blue); padding-left: 10px; }
+.facts b { display: block; font-family: var(--f-display); font-size: 26px; line-height: 1; }
+.facts span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+.joinbox { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; box-shadow: var(--shadow); position: relative; }
+.joinbox::before { content: "DOSSIER OUVERT"; position: absolute; top: -11px; left: 18px; background: var(--d-noir); color: #fff; font-family: var(--f-type); font-size: 12px; letter-spacing: .14em; padding: 3px 10px; border-radius: 3px; }
+.field { display: grid; gap: 6px; margin-bottom: 14px; }
+.field label { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; }
+.input { width: 100%; padding: 11px 13px; border-radius: 8px; border: 1px solid var(--line); background: var(--card2); }
+.input:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 25%, transparent); }
+.codein { font-family: var(--f-display); font-size: 28px; letter-spacing: .3em; text-transform: uppercase; text-align: center; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; margin: 14px 0; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.row2 { display: flex; gap: 10px; }
+.row2 > * { flex: 1; }
+.err { color: var(--red); font-size: 13px; min-height: 1.2em; margin-top: 6px; }
+.how { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 30px; }
+.how div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.how b { font-family: var(--f-display); font-size: 18px; letter-spacing: .04em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.how span { font-size: 13px; color: var(--muted); }
+
+/* salon */
+.lobby { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; padding-top: 24px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }
+.panel h2 { font-size: 26px; text-transform: uppercase; margin-bottom: 4px; }
+.panel .sub { color: var(--muted); font-size: 13.5px; margin-bottom: 16px; }
+.codebig { font-family: var(--f-display); font-size: 54px; letter-spacing: .28em; padding: 6px 4px 6px 18px; border: 2px dashed var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 14px; }
+.codebig .btn { letter-spacing: 0; }
+.plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.plist li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); }
+.plist .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.plist .dot.on { background: var(--good); }
+.pav { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff; flex: none; }
+.plist .nm { font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plist .tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.dtag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; color: #fff; }
+.dgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dcard { border: 1px solid var(--line); border-radius: 12px; background: var(--card2); padding: 14px 14px 14px 18px; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+.dcard::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--dc); }
+.dcard h3 { font-size: 22px; text-transform: uppercase; color: var(--dc); }
+.dcard p { font-size: 13px; color: var(--muted); margin: 0; flex: 1; }
+.dcard .who { font-size: 12.5px; font-family: var(--f-mono); min-height: 18px; }
+.dcard.mine { border-color: var(--dc); box-shadow: 0 0 0 1px var(--dc) inset; }
+.switch { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--muted); margin: 14px 0 0; }
+.switch input { width: 18px; height: 18px; accent-color: var(--red); }
+
+/* jeu */
+.tabs { display: flex; gap: 6px; padding: 8px 0 0; overflow-x: auto; scrollbar-width: thin; }
+.tab { padding: 10px 16px; border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--card2); font-family: var(--f-display); font-size: 17px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; position: relative; }
+.tab[aria-selected="true"] { background: var(--card); color: var(--fg); box-shadow: 0 -3px 0 var(--red) inset; }
+.tab .badge { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+.stage { border: 1px solid var(--line); background: var(--card); border-radius: 0 12px 12px 12px; padding: 18px; box-shadow: var(--shadow); min-height: 560px; }
+.banner { display: flex; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; border: 1px solid; }
+.banner.twist { background: var(--red-soft); border-color: var(--red); }
+.banner.info { background: var(--blue-soft); border-color: var(--blue); }
+.banner b { font-family: var(--f-display); letter-spacing: .06em; text-transform: uppercase; font-size: 18px; }
+.banner .btn { margin-left: auto; }
+
+.docs { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 18px; align-items: start; }
+.dlist { display: grid; gap: 14px; position: sticky; top: 84px; max-height: calc(100vh - 110px); overflow-y: auto; padding-right: 4px; }
+.dgroup h4 { margin: 0 0 6px; font-family: var(--f-display); font-size: 16px; letter-spacing: .12em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; color: var(--dc); }
+.dgroup h4::before { content: ""; width: 10px; height: 10px; background: var(--dc); border-radius: 2px; }
+.dgroup h4 small { margin-left: auto; font-family: var(--f-body); font-size: 11px; letter-spacing: .04em; text-transform: none; color: var(--muted); }
+.pitem { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid transparent; border-left: 3px solid var(--dc); border-radius: 6px; background: var(--card2); margin-bottom: 4px; }
+.pitem:hover { border-color: var(--line); border-left-color: var(--dc); }
+.pitem[aria-current="true"] { background: var(--blue-soft); border-color: var(--blue); border-left-color: var(--dc); }
+.pitem .n { font-family: var(--f-mono); font-size: 12px; color: var(--muted); padding-top: 2px; }
+.pitem .t { font-size: 13.5px; line-height: 1.3; flex: 1; }
+.pitem .r { font-size: 11px; color: var(--good); font-family: var(--f-mono); }
+.pitem.locked { opacity: .55; cursor: not-allowed; }
+.lockbox { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; font-size: 13px; color: var(--muted); }
+.lockbox b { color: var(--fg); }
+
+.paper { background: var(--paper); color: var(--paper-ink); border-radius: 4px; padding: 0 0 26px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+.paper .ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 22px; background: var(--dc); color: #fff; font-family: var(--f-display); letter-spacing: .1em; text-transform: uppercase; font-size: 18px; }
+.paper .ph small { font-family: var(--f-type); font-size: 11px; letter-spacing: .06em; opacity: .9; text-align: right; }
+.paper .pb { padding: 20px 26px 0; }
+.paper h2 { font-size: 34px; margin-bottom: 4px; color: var(--paper-ink); }
+.paper .src { font-family: var(--f-type); font-size: 12.5px; color: #5a6270; border-bottom: 1.5px solid var(--dc); padding-bottom: 8px; margin-bottom: 14px; }
+.paper p, .paper li { font-size: 14.5px; }
+.paper .note { font-size: 12.5px; color: #5a6270; font-style: italic; border-left: 3px solid var(--paper-line); padding-left: 10px; }
+.paper .tw { overflow-x: auto; margin: 10px 0 14px; border: 1px solid var(--paper-line); border-radius: 3px; }
+.paper table { border-collapse: collapse; width: 100%; min-width: 440px; font-size: 13px; }
+.paper th { background: #e4e7ec; text-align: left; padding: 6px 9px; font-weight: 700; border-bottom: 1px solid var(--paper-line); }
+:root[data-theme="dark"] .paper th, :root:not([data-theme="light"]) .paper th { color: #151a22; }
+.paper td { padding: 6px 9px; border-top: 1px solid var(--paper-line); vertical-align: top; }
+.paper tr:first-child td { border-top: 0; }
+.paper .qa p { margin: 0 0 3px; font-size: 13.5px; }
+.paper .qa .a { font-family: "IBM Plex Serif", Georgia, serif; font-style: italic; padding-left: 14px; margin-bottom: 11px; }
+.paper pre { font-family: var(--f-mono); font-size: 12px; background: #1b1f27; color: #bcd0ff; padding: 12px; border-radius: 4px; overflow-x: auto; line-height: 1.5; }
+.paper .stamp { position: absolute; top: 58px; right: 24px; transform: rotate(8deg); border: 3px solid var(--red); color: var(--red); font-family: var(--f-type); letter-spacing: .1em; padding: 3px 10px; font-size: 15px; opacity: .55; text-transform: uppercase; pointer-events: none; }
+.pactions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 0 26px; }
+.mynote { margin-top: 14px; padding: 0 26px; }
+.mynote label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #5a6270; font-weight: 700; }
+.mynote textarea { width: 100%; min-height: 64px; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--paper-line); border-radius: 4px; background: #fff7d6; color: #1b1f27; resize: vertical; font-family: var(--f-type); font-size: 13px; }
+.cover { text-align: center; padding: 30px 10px 10px; }
+.cover .big { font-family: var(--f-display); font-size: 54px; line-height: 1; text-transform: uppercase; margin: 14px 0; }
+.empty { display: grid; place-items: center; text-align: center; min-height: 300px; color: var(--muted); padding: 20px; }
+
+/* plan et caméras */
+.cams { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; align-items: start; }
+.plan { width: 100%; height: auto; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; }
+.plan .room { fill: var(--card); stroke: var(--muted); stroke-width: 1.2; }
+.plan .room.hot { fill: var(--red-soft); }
+.plan text { fill: var(--fg); font-family: var(--f-body); font-size: 8.4px; font-weight: 600; text-anchor: middle; }
+.plan .lvl { fill: var(--muted); font-size: 8px; text-anchor: start; letter-spacing: .12em; }
+.plan .cam { cursor: pointer; }
+.plan .cam circle { fill: var(--red); stroke: var(--bg); stroke-width: 2; }
+.plan .cam text { fill: #fff; font-size: 7.4px; font-weight: 700; pointer-events: none; }
+.plan .cam[aria-pressed="true"] circle { fill: var(--blue); r: 11; }
+.plan .cam:hover circle { filter: brightness(1.2); }
+.cctv { position: relative; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; background: #0d1512; border: 2px solid #000; box-shadow: var(--shadow); color: #cfeadd; font-family: var(--f-mono); }
+.cctv svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; filter: saturate(.5) contrast(1.15) brightness(.85) sepia(.2) hue-rotate(70deg); }
+.cctv .scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .28) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; pointer-events: none; }
+.cctv .vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, .7) 100%); pointer-events: none; }
+.cctv .noise { position: absolute; inset: 0; opacity: .22; mix-blend-mode: screen; pointer-events: none; background-size: 140px 140px; animation: grain .4s steps(3) infinite; }
+@keyframes grain { 0% { background-position: 0 0; } 33% { background-position: -40px 30px; } 66% { background-position: 25px -50px; } 100% { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .cctv .noise { animation: none; } }
+.cctv .hud { position: absolute; inset: 0; padding: 10px 14px; display: flex; flex-direction: column; justify-content: space-between; font-size: 13px; text-shadow: 0 0 6px #000; pointer-events: none; }
+.cctv .hud .l1, .cctv .hud .l2 { display: flex; justify-content: space-between; gap: 10px; }
+.cctv .rec { color: #ff5c63; font-weight: 700; }
+.cctv .rec::before { content: "●"; margin-right: 6px; animation: pulse 1s infinite; }
+.cctv .lost { position: absolute; inset: 0; display: none; place-items: center; background: #0b0d10; text-align: center; font-size: 20px; letter-spacing: .2em; color: #e8eef7; }
+.cctv .lost small { display: block; letter-spacing: .05em; margin-top: 8px; font-size: 12px; color: #93a0b5; }
+.cctv.islost .lost { display: grid; }
+.cctv.islost .hud .rec { color: #888; }
+.cctv .cap { position: absolute; left: 0; right: 0; padding: 8px 14px; bottom: 30px; background: linear-gradient(0deg, rgba(0, 0, 0, .8), transparent); font-size: 12.5px; line-height: 1.4; display: flex; align-items: flex-end; }
+.cctv.islost .cap { display: none; }
+.scrub { margin-top: 12px; }
+.scrub input[type=range] { width: 100%; accent-color: var(--red); }
+.scrub .marks { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.scrub .ctl { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+.tline { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.tline button { font-family: var(--f-mono); font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--card2); }
+.tline button:hover { border-color: var(--blue); }
+
+/* tableau */
+.boardgrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.sechead { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.sechead h3 { font-size: 22px; text-transform: uppercase; letter-spacing: .06em; }
+.sechead .btn { margin-left: auto; }
+.cork { background: var(--card2); border: 1px dashed var(--line); border-radius: 12px; padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; min-height: 160px; align-content: start; }
+.pin { background: var(--paper); color: var(--paper-ink); border-radius: 3px; padding: 10px 12px 10px; border-top: 5px solid var(--dc); box-shadow: 0 2px 6px rgba(0, 0, 0, .25); font-size: 12.5px; position: relative; transform: rotate(var(--rot, 0deg)); text-align: left; border-left: 0; border-right: 0; border-bottom: 0; }
+.pin::after { content: ""; position: absolute; top: -8px; left: 50%; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: var(--red); box-shadow: 0 2px 3px rgba(0, 0, 0, .4); }
+.pin b { display: block; font-family: var(--f-display); font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: .03em; }
+.pin small { display: block; color: #5a6270; margin-top: 6px; font-family: var(--f-mono); font-size: 11px; }
+.pin.note { background: #fff4b8; border-top-color: #d1b43a; font-family: var(--f-type); }
+.pin.note.c-red { background: #ffd9dc; border-top-color: var(--red); }
+.pin.note.c-blue { background: #d6e5ff; border-top-color: var(--blue); }
+.pin.note.c-gray { background: #e1e4ea; border-top-color: #7a8396; }
+.pin.note p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: 13px; }
+.pin .x { position: absolute; top: 4px; right: 6px; border: 0; background: none; color: #5a6270; font-size: 16px; line-height: 1; padding: 2px 5px; }
+.noteform { display: grid; gap: 8px; margin-top: 12px; }
+.noteform .colors { display: flex; gap: 8px; }
+.cdot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
+.cdot[aria-pressed="true"] { border-color: var(--fg); }
+.suspects { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; }
+.scard { border: 1px solid var(--line); border-radius: 12px; background: var(--card2); overflow: hidden; display: flex; flex-direction: column; }
+.scard .pic { aspect-ratio: 4 / 3.3; background: linear-gradient(180deg, #2a3446, #151b27); display: grid; place-items: end center; position: relative; }
+.scard .pic svg { width: 78%; height: auto; }
+.scard .tag { position: absolute; top: 8px; left: 8px; font-size: 10.5px; letter-spacing: .1em; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; background: var(--d-noir); color: #fff; }
+.scard.victim .tag { background: #444c5c; }
+.scard.st-suspect { border-color: var(--warn); }
+.scard.st-cleared { opacity: .6; }
+.scard.st-cleared .pic svg { filter: grayscale(1); }
+.scard.st-cleared .nm { text-decoration: line-through; }
+.scard .info { padding: 10px 11px 11px; display: grid; gap: 4px; }
+.scard .nm { font-family: var(--f-display); font-size: 20px; line-height: 1.05; text-transform: uppercase; }
+.scard .rl { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: 6px; }
+.seg button { font-size: 11px; padding: 5px 2px; border: 1px solid var(--line); background: var(--card); border-radius: 5px; }
+.seg button[aria-pressed="true"].s-neutral { background: var(--card2); border-color: var(--muted); font-weight: 700; }
+.seg button[aria-pressed="true"].s-suspect { background: var(--warn); border-color: var(--warn); color: #fff; font-weight: 700; }
+.seg button[aria-pressed="true"].s-cleared { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+.chat { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card2); display: flex; flex-direction: column; }
+.chat .log { padding: 10px 12px; display: grid; gap: 6px; max-height: 230px; overflow-y: auto; min-height: 90px; align-content: start; }
+.msg { font-size: 13.5px; overflow-wrap: anywhere; }
+.msg b { color: var(--blue); margin-right: 6px; }
+.msg.me b { color: var(--red); }
+.msg time { font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); margin-left: 6px; }
+.chat form { display: flex; gap: 8px; padding: 8px; border-top: 1px solid var(--line); }
+.chat form input { flex: 1; min-width: 0; }
+
+/* accusation */
+.acc { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.q { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: var(--card2); }
+.q .qh { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 8px; }
+.q .qh b { font-family: var(--f-display); font-size: 19px; letter-spacing: .04em; text-transform: uppercase; }
+.q .qh span { font-family: var(--f-mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.opts { display: flex; gap: 8px; flex-wrap: wrap; }
+.opt { padding: 7px 13px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-size: 13.5px; text-align: left; }
+.opt[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+.opt.pc { font-family: var(--f-mono); padding: 6px 10px; font-size: 12.5px; }
+.hintbox { margin-top: 10px; display: grid; gap: 6px; }
+.hint { font-size: 13px; padding: 8px 10px; border-left: 3px solid var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); border-radius: 0 6px 6px 0; }
+.hint em { font-style: normal; font-family: var(--f-mono); font-size: 11px; color: var(--warn); margin-right: 6px; }
+.verdict { text-align: center; padding: 26px 10px 6px; }
+.verdict .score { font-family: var(--f-display); font-size: 120px; line-height: .9; color: var(--red); }
+.verdict .score small { font-size: 40px; color: var(--muted); }
+.verdict .rank { font-family: var(--f-display); font-size: 30px; text-transform: uppercase; letter-spacing: .08em; margin-top: 6px; }
+.rows { display: grid; gap: 8px; margin-top: 18px; }
+.rrow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); font-size: 14px; align-items: start; }
+.rrow .ic { font-weight: 800; font-size: 18px; line-height: 1.2; }
+.rrow.ok .ic { color: var(--good); }
+.rrow.ko .ic { color: var(--red); }
+.rrow small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.rrow .pts { font-family: var(--f-mono); font-size: 13px; }
+.sol { margin-top: 22px; }
+.sol .paper .pb p { font-size: 14.5px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--d-noir); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13.5px; z-index: 80; box-shadow: var(--shadow); border: 1px solid #333; max-width: 90vw; }
+.foot { margin-top: 30px; text-align: center; color: var(--muted); font-size: 12px; }
+
+@media (max-width: 920px) {
+  .hero, .lobby, .cams, .boardgrid, .acc { grid-template-columns: minmax(0, 1fr); }
+  .docs { grid-template-columns: minmax(0, 1fr); }
+  .dlist { position: static; max-height: none; overflow: visible; }
+  .how { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero { padding-top: 24px; gap: 22px; }
+}
+@media (max-width: 520px) {
+  .top { padding: 8px 0 6px; }
+  .top .wrap { gap: 8px; }
+  .brand .mark { width: 30px; height: 30px; }
+  .brand b { font-size: 18px; }
+  .chip { padding: 3px 9px; font-size: 11px; }
+  .timer { font-size: 20px; min-width: 76px; }
+  .iconbtn { width: 30px; height: 30px; }
+  .tab { padding: 8px 12px; font-size: 15px; }
+  .stage { padding: 12px; }
+  .paper .pb { padding: 16px 16px 0; }
+  .pactions, .mynote { padding: 0 16px; }
+  .paper h2 { font-size: 28px; }
+  .paper table { min-width: 0; font-size: 12.5px; }
+  .paper td, .paper th { padding: 5px 6px; overflow-wrap: anywhere; }
+  .dgrid { grid-template-columns: minmax(0, 1fr); }
+  .codebig { font-size: 40px; padding-left: 12px; }
+  .how { grid-template-columns: minmax(0, 1fr); }
+  .brand small { display: none; }
+  .verdict .score { font-size: 92px; }
+}
+
+</style></head><body>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>window.AURELIS_P2P = true;</script>
+<script>
+/* ---------- Contenu du jeu : L'affaire Aurelis ---------- */
+const tbl = (head, rows) => `<div class="tw"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const qa = (q, a) => `<div class="qa"><p class="q0"><b>Q.</b> ${q}</p><p class="a"><b>R.</b> ${a}</p></div>`;
+const note = t => `<p class="note">${t}</p>`;
+
+const DOSSIERS = {
+  central: { name: "Central", sub: "Lu par tous les enquêteurs", color: "var(--d-central)" },
+  rouge: { name: "Rouge", sub: "Médecine légale et toxicologie. Ce que disent les corps et la tasse.", color: "var(--d-rouge)" },
+  bleu: { name: "Bleu", sub: "Sécurité, caméras et badges. Les traces numériques de la nuit.", color: "var(--d-bleu)" },
+  vert: { name: "Vert", sub: "Finances, sociétés et téléphones. Suivre l'argent et les appels.", color: "var(--d-vert)" },
+  jaune: { name: "Jaune", sub: "Interrogatoires et témoignages. Six personnes, six versions.", color: "var(--d-jaune)" },
+  noir: { name: "Scellé", sub: "Hors dossier", color: "var(--d-noir)" }
+};
+const PLAYER_DOSSIERS = ["rouge", "bleu", "vert", "jaune"];
+
+const PIECES = [
+  /* ------------------------------ CENTRAL ------------------------------ */
+  { id: "01", d: "central", title: "Rapport préliminaire de la brigade criminelle", src: "Commandante Nora Vidal, rédigé le lundi 17 novembre. Siège des Laboratoires Aurelis, Paris.",
+    html: `<p><b>Contexte.</b> Les Laboratoires Aurelis fêtaient leurs 30 ans lors d'un dîner de gala réunissant une quarantaine d'invités et six proches de la direction. Le fondateur, <b>Lucien Aurelis</b> (67 ans), devait prononcer un discours à 22h30.</p>
+<p><b>Premier décès.</b> À 22h38, sa fille Élise Aurelis découvre son père inanimé dans son bureau du premier étage, devant une tasse de tisane vide. Le SAMU arrive à 22h52 et constate le décès à 23h00. Lucien Aurelis était suivi pour une insuffisance cardiaque : le médecin de garde conclut à une mort naturelle. Les invités sont priés de rester au grand salon en attendant la famille et les pompes funèbres.</p>
+<p><b>Second décès.</b> À 23h52, un serveur, Karim Haddad, découvre le corps de <b>Camille Roux</b> (41 ans), directrice financière, au pied de l'escalier B, au sous-sol. Elle porte une plaie à l'arrière du crâne. Un accident est d'abord envisagé, mais le médecin légiste constate que le coup précède la chute. La police est appelée à 23h55 et le procureur ordonne l'autopsie des deux victimes.</p>
+<p><b>Hypothèse de travail.</b> Deux décès à moins d'une heure d'intervalle dans le même bâtiment ne sont pas une coïncidence. Les analyses toxicologiques sur Lucien Aurelis sont formelles : il ne s'agit pas d'une mort naturelle.</p>
+<p><b>Particularités.</b> Aucun invité extérieur ne s'est approché des étages privés. Le bâtiment compte cinq caméras (voir plan). Deux d'entre elles, au sous-sol, ont cessé d'enregistrer pendant seize minutes cette nuit-là.</p>
+<p><b>Suites.</b> Six personnes du premier cercle étaient présentes. Toutes ont été entendues. Leurs déclarations et les rapports d'expertise sont répartis entre les dossiers de spécialité. Un seul enquêteur ne verra jamais tout, c'est voulu.</p>
+<p><i>Nora Vidal, commandante</i></p>` },
+  { id: "02", d: "central", title: "Plan des lieux et emplacement des caméras", src: "Service de l'identité judiciaire, relevé du 15 novembre.", plan: true,
+    html: `<p>L'escalier B relie le parking (-1) au hall (RDC). Un ascenseur dessert les trois niveaux, il n'est pas surveillé. Cliquez sur une caméra pour la repérer. La console vidéo (journaux) est dans le dossier Bleu, onglet « Plan et caméras ».</p>` },
+  { id: "03", d: "central", title: "Chronologie établie et personnes présentes", src: "Brigade criminelle, tableau de synthèse. Seules les heures sûres sont indiquées.",
+    html: tbl(["Heure", "Fait établi"], [
+      ["19h00", "Début de la réception. Une quarantaine d'invités au grand salon."],
+      ["20h30", "Altercation entre Lucien Aurelis et sa fille Élise, entendue par du personnel."],
+      ["21h30", "Lucien Aurelis se retire dans son bureau (R+1) pour relire son discours."],
+      ["22h38", "Élise Aurelis découvre son père mort dans son bureau."],
+      ["23h00", "Constat de décès par le SAMU. Mort jugée naturelle. Les proches restent au grand salon."],
+      ["23h52", "Découverte du corps de Camille Roux dans l'escalier B (-1) par le serveur Karim Haddad."],
+      ["23h55", "Appel à la police. Le bâtiment est bouclé."]]) +
+      `<h3 style="font-size:22px;margin:14px 0 6px;text-transform:uppercase">Personnes du premier cercle</h3>` +
+      tbl(["Nom", "Qui est-ce ?"], [
+        ["Élise Aurelis (38 ans)", "Fille de la victime. Héritière à hauteur de 40 % des parts. Avocate en droit de la santé."],
+        ["Victor Lenoir (49 ans)", "Directeur général des Laboratoires Aurelis depuis six ans."],
+        ["Dr Nadia Benali (44 ans)", "Directrice de la recherche. Responsable du laboratoire R&D du sous-sol -1 (accès restreint)."],
+        ["Samuel Roche (52 ans)", "Chef de la sécurité du siège, ancien gendarme. Gère les caméras et les badges."],
+        ["Inès Fontaine (34 ans)", "Assistante personnelle de Lucien Aurelis depuis neuf ans."],
+        ["Me Gaspard Thibault (61 ans)", "Avocat d'affaires, ami de trente ans de la famille et administrateur de la société."]]) +
+      note("Victimes : Lucien Aurelis, fondateur (67 ans). Camille Roux, directrice financière (41 ans).") },
+
+  /* ------------------------------ ROUGE ------------------------------ */
+  { id: "04", d: "rouge", title: "Rapport toxicologique, Lucien Aurelis", src: "Institut médico-légal de Paris. Dr Claire Bonnet, toxicologue. 15 novembre.",
+    html: `<p><b>Prélèvements analysés :</b> sang, contenu gastrique, résidu de tisane dans la tasse scellée n°7.</p>` +
+      tbl(["Substance", "Résultat", "Commentaire"], [
+        ["Digoxine (sang)", "14,8 ng/mL", "Taux thérapeutique habituel : 0,5 à 2 ng/mL. Taux massivement toxique, compatible avec une issue fatale."],
+        ["Digoxine (tisane)", "Présente en quantité importante", "Le principe actif est retrouvé dans le résidu au fond de la tasse."],
+        ["Verveine odorante", "Présente", "Compatible avec la tisane habituelle de la victime."],
+        ["Colorant E110 (jaune orangé S)", "Traces dans le contenu gastrique et dans le résidu de la tasse", "Ce colorant n'existe pas dans la tisane. Il provient d'un comprimé écrasé."],
+        ["Autres médicaments", "Aucun", "Pas d'alcool significatif, pas de sédatif."]]) +
+      `<p><b>Conclusion.</b> Le décès résulte d'une intoxication aiguë à la digoxine, administrée par voie orale dans la boisson. La dose est sans commune mesure avec une prise thérapeutique, même en cas de confusion ou d'erreur de pilulier. Il s'agit d'une administration délibérée de comprimés écrasés.</p>` +
+      note("Le pilulier hebdomadaire de la victime, saisi dans le tiroir de son bureau, est intact : tous les comprimés prévus sont à leur place.") },
+  { id: "05", d: "rouge", title: "Note d'expertise : de quel comprimé s'agit-il ?", src: "Dr Claire Bonnet, pharmacologue. Note complémentaire au rapport toxicologique.",
+    html: `<p>Deux questions m'ont été posées : de quelle spécialité provient le comprimé écrasé, et le traitement habituel de la victime peut-il l'expliquer ?</p>` +
+      tbl(["Spécialité", "Dosage", "Comprimé", "Colorant E110"], [
+        ["<b>Cardiodigine</b> (traitement de Lucien Aurelis)", "0,125 mg", "Blanc, rond", "Non"],
+        ["<b>Digoxélia</b>", "0,25 mg", "Orange, rond, sécable", "<b>Oui</b>"],
+        ["Autres génériques de digoxine commercialisés en France", "0,25 mg", "Blancs", "Non"]]) +
+      `<p><b>Conclusion de l'expert.</b> Les traces de colorant E110 écartent le traitement habituel de la victime : ses propres comprimés sont blancs et dépourvus de colorant. Parmi les spécialités à base de digoxine disponibles en officine, <b>seule la Digoxélia 0,25 mg</b> contient ce colorant. Le poison n'est donc pas issu du pilulier de la victime, il a été apporté de l'extérieur.</p>` +
+      note("Cette note ne dit pas qui possède de la Digoxélia. Voir pharmacie et laboratoire.") },
+  { id: "06", d: "rouge", title: "Réquisition judiciaire : délivrances de Digoxélia 0,25 mg", src: "Pharmacie du Faubourg, Paris 10e. Extrait du registre, du 1er septembre au 14 novembre.",
+    html: tbl(["Date", "Patient", "Produit", "Mention du pharmacien"], [
+      ["03/09", "M. Bernard Duclos, 81 ans", "Digoxélia 0,25 mg (30)", "Renouvellement mensuel sur ordonnance."],
+      ["12/10", "Mme Odile Fontaine, 79 ans", "Digoxélia 0,25 mg (30)", "Renouvellement mensuel sur ordonnance du Dr Vasseur."],
+      ["21/10", "Mme Odile Fontaine, 79 ans", "Digoxélia 0,25 mg (30)", "<b>Délivrance anticipée</b> à titre exceptionnel, sans nouvelle ordonnance. Boîte « perdue » selon la fille de la patiente, Inès Fontaine, présente au comptoir (pièce d'identité vérifiée)."],
+      ["07/11", "M. Bernard Duclos, 81 ans", "Digoxélia 0,25 mg (30)", "Renouvellement mensuel sur ordonnance."]]) +
+      `<p><b>Observation du pharmacien titulaire :</b> la patiente Fontaine est traitée pour un trouble du rythme, à raison d'un comprimé par jour. Une seule boîte par mois est donc nécessaire. La deuxième délivrance du mois a été faite par complaisance, la fille ayant l'air pressée.</p>` +
+      note("Cette pharmacie est la seule du quartier à avoir délivré de la Digoxélia depuis septembre.") },
+  { id: "07", d: "rouge", title: "Registre des références pharmaceutiques, laboratoire R&D", src: "Laboratoires Aurelis, sous-sol -1. Extrait du registre tenu par le Dr N. Benali, contrôle qualité M. Perrot.",
+    html: `<p>Le laboratoire conserve des boîtes de médicaments concurrents pour les études comparatives. Parmi elles, la Digoxélia 0,25 mg.</p>` +
+      tbl(["Contrôle", "Produit", "Boîtes", "Comprimés restants", "Signatures"], [
+        ["Vendredi 14/11, 17h00", "Digoxélia 0,25 mg", "2", "60 sur 60", "N. Benali / J. Perrot"],
+        ["Lundi 17/11, 09h00", "Digoxélia 0,25 mg", "2", "60 sur 60", "N. Benali / J. Perrot"]]) +
+      `<p><b>Observation :</b> boîtes scellées, aucune ouverture constatée aux deux contrôles. Le registre est tenu au jour le jour, chaque sortie est signée.</p>` },
+  { id: "08", d: "rouge", title: "Rapport médico-légal, Camille Roux", src: "Dr Étienne Gallois, médecin légiste. Autopsie du 15 novembre.",
+    html: tbl(["Élément", "Constat"], [
+      ["Heure estimée du décès", "Entre 23h30 et 23h45."],
+      ["Cause du décès", "Traumatisme crânien par coup porté à l'arrière du crâne. Le coup, d'une grande violence, a provoqué une perte de connaissance immédiate puis la mort."],
+      ["Arme", "Objet <b>cylindrique, rigide et métallique</b>, longueur estimée de 25 à 30 cm, diamètre de 3 à 4 cm, surface avec <b>moletage</b> (stries fines) visible sur la plaie. Traces d'un <b>alliage d'aluminium anodisé noir</b> retrouvées dans la blessure."],
+      ["Chute", "Les lésions dues à la chute dans l'escalier sont peu hémorragiques : elles sont survenues après le décès ou à son voisinage immédiat. <b>La victime a été mise en scène.</b>"],
+      ["Autres constats", "Le sac et les clés de la victime étaient près d'elle. Sa mallette de cuir, aperçue par un serveur à 22h15, <b>n'a pas été retrouvée</b>. Son téléphone n'était pas sur elle."]]) +
+      note("Un coup à la nuque, dans le dos : la victime ne regardait pas son agresseur. Quelqu'un en qui elle avait confiance ?") },
+  { id: "09", d: "rouge", title: "Scellé n°7 : la tasse de tisane", src: "Identité judiciaire. Relevé d'empreintes sur le bureau de Lucien Aurelis.",
+    html: tbl(["Support", "Empreintes relevées", "Remarque"], [
+      ["Tasse (anse)", "Lucien Aurelis, Élise Aurelis", "Les empreintes d'Élise sont superposées à celles de son père : elle a déplacé la tasse après la découverte du corps."],
+      ["Tasse (flanc)", "Inès Fontaine", "Cohérent avec le fait d'avoir porté le plateau."],
+      ["Soucoupe", "Inès Fontaine", ""],
+      ["Cuillère", "Aucune exploitable", "Essuyée ?"]]) +
+      `<p>Les empreintes de la personne qui prépare ou porte la tasse ne prouvent pas qu'elle y a versé quoi que ce soit. À elles seules, elles ne désignent personne.</p>` },
+
+  /* ------------------------------ BLEU ------------------------------ */
+  { id: "10", d: "bleu", title: "Journal vidéo : caméras C2 (couloir R+1) et C3 (office)", src: "Extraction du serveur de vidéosurveillance. Analyse de la brigade, soirée du 14 novembre.",
+    html: tbl(["Heure", "Caméra", "Constat"], [
+      ["21h24", "C3 office", "Inès Fontaine prépare la tisane de Lucien Aurelis. Elle seule est dans la pièce."],
+      ["21h24 - 21h31", "C3 office", "Inès reste seule face au plateau pendant sept minutes. Elle est dos à la caméra une partie du temps, les mains hors champ, devant la tasse."],
+      ["21h27", "C3 office", "Victor Lenoir passe devant la porte de l'office, regarde à l'intérieur, <b>n'entre pas</b>, poursuit vers la salle du conseil."],
+      ["21h31", "C2 couloir", "Inès sort de l'office avec le plateau et se dirige vers le bureau de Lucien Aurelis. Elle y entre à 21h32 et ressort les mains vides à 21h33."],
+      ["21h40", "C3 office", "Nadia Benali traverse l'office pour aller à la machine à café, repart après 40 secondes sans toucher quoi que ce soit."],
+      ["21h45 - 22h38", "C2 couloir", "Personne n'entre dans le bureau de Lucien Aurelis. Il est seul."],
+      ["22h38", "C2 couloir", "Élise Aurelis entre dans le bureau et en ressort en criant."],
+      ["23h20 - 23h50", "C2 couloir", "Inès Fontaine reste visible dans le couloir R+1, devant le bureau de Lucien, en attendant l'arrivée des pompes funèbres. Elle ne descend pas."]]) +
+      note("La caméra C3 ne montre que l'office. Aucune image ne montre ce qui se passe à l'intérieur de la tasse.") },
+  { id: "11", d: "bleu", title: "Journal d'administration du système vidéo (extrait)", src: "Console SECU-01. Connexions et commandes d'administration, 14 novembre.",
+    html: `<p>Chaque modification du système est tracée avec l'identifiant de l'utilisateur connecté. Seul le chef de la sécurité dispose du droit d'arrêter une caméra.</p>
+<pre>23:22:41 LOGIN  OK   user=s.roche console=SECU-01
+23:28:07 CMD    cam=C4 action=STOP  user=s.roche
+23:28:12 CMD    cam=C5 action=STOP  user=s.roche
+23:44:19 CMD    cam=C4 action=START user=s.roche
+23:44:23 CMD    cam=C5 action=START user=s.roche
+23:44:55 LOGOUT user=s.roche console=SECU-01
+23:52:30 ALERT  cam=C5 mouvement détecté (serveur K. Haddad)</pre>
+<p><b>Remarque de l'expert informatique :</b> aucun message d'erreur, aucune panne réseau, aucune coupure électrique n'est consignée durant ces seize minutes. Les caméras ont été arrêtées volontairement, une par une, depuis le poste de sécurité. Les images reprennent à 23h44 et ne montrent que le corps immobile. La console n'est accessible qu'avec le badge du chef de la sécurité <u>et</u> son mot de passe.</p>` },
+  { id: "12", d: "bleu", title: "Relevé des badges, bâtiment du siège", src: "Contrôle d'accès. Extraction du 15 novembre, soirée du 14 novembre (extrait).",
+    html: tbl(["Heure", "Porteur", "Porte", "Sens"], [
+      ["22h05", "N. Benali", "Laboratoire R&D (-1)", "Entrée"],
+      ["22h19", "N. Benali", "Laboratoire R&D (-1)", "Sortie"],
+      ["23h10", "S. Roche", "Poste de sécurité (RDC)", "Sortie (début de ronde déclarée)"],
+      ["23h12", "S. Roche", "Poste de sécurité (RDC)", "Retour"],
+      ["23h29", "S. Roche", "Poste de sécurité (RDC)", "Sortie"],
+      ["23h31", "C. Roux", "Escalier B, palier -1", "Entrée"],
+      ["23h33", "S. Roche", "Escalier B, palier -1", "Entrée"],
+      ["23h41", "S. Roche", "Poste de sécurité (RDC)", "Entrée"],
+      ["23h52", "K. Haddad", "Escalier B, palier -1", "Entrée"]]) +
+      `<p><b>Observations :</b> Camille Roux a badgé pour descendre à 23h31. Samuel Roche badge deux minutes plus tard au même palier. Aucun autre badge n'a ouvert l'escalier B entre 23h31 et 23h52. L'ascenseur s'arrête au parking, loin de l'escalier B : le palier où la victime a été trouvée n'est accessible que par cet escalier. Les portes de l'escalier B ne s'ouvrent que par badge dans les deux sens.</p>` +
+      note("Les déclarations de chacun sont à comparer avec ce tableau (voir le dossier Jaune).") },
+  { id: "13", d: "bleu", title: "Inventaire du poste de sécurité : équipements portatifs", src: "Procès-verbal de la brigade criminelle. Poste de sécurité, RDC, samedi 15 novembre, 09h30.",
+    html: `<p>Quatre lampes tactiques de modèle identique (aluminium anodisé noir, corps cylindrique moleté, 27 cm) sont affectées à l'équipe de sécurité. Elles sont numérotées de 1 à 4.</p>` +
+      tbl(["N°", "Affectation", "État"], [
+        ["1", "Ronde de nuit, poste", "Présente"],
+        ["2", "Ronde de nuit, poste", "Présente"],
+        ["3", "Stagiaire sécurité", "Présente"],
+        ["4", "<b>S. Roche</b>", "<b>Absente</b> : déclarée perdue par S. Roche le samedi 15 novembre à 08h00, soit le lendemain des faits, à la première heure"]]) +
+      `<p>Le rapport du légiste (dossier Rouge) décrit un objet cylindrique, métallique, moleté, en aluminium anodisé noir.</p>` },
+  { id: "14", d: "bleu", title: "Justificatif de course VTC", src: "Reçu électronique, application de transport, 14 novembre.",
+    html: tbl(["Rubrique", "Détail"], [
+      ["Passager", "Victor Lenoir"],
+      ["Prise en charge", "23h22, siège des Laboratoires Aurelis"],
+      ["Destination", "Hôtel Le Marceau, Paris 8e"],
+      ["Dépose", "23h43"],
+      ["Retour", "Nouvelle course : prise en charge 23h51 à l'hôtel, arrivée au siège à 00h04"],
+      ["Montant", "38,40 EUR (deux courses)"]]) +
+      note("Ce reçu établit où se trouvait Victor Lenoir. Il ne dit pas ce qu'il allait y faire. Voir sa déclaration.") },
+
+  /* ------------------------------ VERT ------------------------------ */
+  { id: "15", d: "vert", title: "Extrait du registre du commerce : Orion Conseil", src: "Greffe du tribunal de commerce de Paris. Extrait K-bis du 17 novembre.",
+    html: tbl(["Rubrique", "Mention"], [
+      ["Dénomination", "ORION CONSEIL SAS"],
+      ["Immatriculation", "Il y a 26 mois"],
+      ["Activité", "Conseil en stratégie et en relations institutionnelles"],
+      ["Présidente", "Mme Delphine Pelletier (aucun autre mandat connu)"],
+      ["<b>Siège social</b>", "<b>14 rue de Lisbonne, Paris 8e. Domiciliation chez Cabinet Thibault &amp; Associés</b>"],
+      ["Effectif déclaré", "0 salarié"]]) +
+      `<p><b>Facturation à Aurelis :</b> 4,2 millions d'euros de factures de « conseil » émises par Orion Conseil aux Laboratoires Aurelis en vingt-quatre mois, soit plus de la moitié du budget de conseil du groupe.</p>` },
+  { id: "16", d: "vert", title: "Mémo d'audit interne de Camille Roux", src: "Direction financière. Note confidentielle à l'attention de L. Aurelis, datée du 10 novembre (retrouvée dans le serveur de la société).",
+    html: `<p><b>Objet : factures Orion Conseil, anomalies.</b></p>
+<p>Lucien, comme convenu, j'ai repris les factures Orion. Trois constats :</p>
+<p>1. Aucune livraison associée : pas de rapport, pas de réunion, pas de contact opérationnel identifié.</p>
+<p>2. Les 11 factures supérieures à 250 000 EUR ont été validées par <b>Victor Lenoir</b>, sur la foi de courriels de recommandation de <b>Me Thibault</b>, que j'ai pu consulter. Victor a signé ce qu'on lui a demandé de signer. Je ne crois pas qu'il ait tiré un euro de tout cela.</p>
+<p>3. La société est domiciliée chez Me Thibault. Je n'ose pas en tirer de conclusion avant d'avoir parlé avec lui. Je dois le voir avant le conseil de vendredi.</p>
+<p>Je te remets une version complète dans les prochains jours. D'ici là, je te demande de ne parler de cela à personne.</p>
+<p><i>C. Roux</i></p>` +
+      note("Annotation de Lucien Aurelis à la main (scan) : « Audit externe commandé lundi. Je ferai le point avec Gaspard en personne, après le discours. »") },
+  { id: "17", d: "vert", title: "Relevés bancaires : mouvements en provenance d'Orion Conseil", src: "Réquisition judiciaire. Compte courant d'Orion Conseil SAS, septembre à novembre.",
+    html: tbl(["Date", "Bénéficiaire", "Montant", "Libellé"], [
+      ["19/09", "EHPAD Les Glycines", "3 800 EUR", "Pension Mme O. Fontaine, sept."],
+      ["17/10", "EHPAD Les Glycines", "3 800 EUR", "Pension Mme O. Fontaine, oct."],
+      ["03/11", "<b>S. Roche</b>", "<b>14 000 EUR</b>", "<b>Honoraires consulting sécurité</b>"],
+      ["05/11", "EHPAD Les Glycines", "3 800 EUR", "Pension Mme O. Fontaine, nov."],
+      ["07/11", "D. Pelletier", "40 000 EUR", "Rémunération"]]) +
+      `<p><b>Compte de Samuel Roche (extrait, même période) :</b> le 04/11, règlement de 14 000 EUR au Cercle Haussmann, club de jeux. Libellé : « Solde reconnaissance de dette ».</p>
+<p><b>Compte d'Inès Fontaine :</b> les prélèvements de la pension de sa mère (3 800 EUR/mois) ont été rejetés en juillet et en août faute de provision (rappels de l'établissement joints). Plus aucun rejet depuis septembre, mois où Orion Conseil règle directement l'EHPAD.</p>` +
+      note("Que font des « honoraires de consulting » versés à un chef de la sécurité par une société sans salarié ?") },
+  { id: "18", d: "vert", title: "Relevés téléphoniques, soirée du 14 novembre", src: "Opérateurs. Extraction ciblée sur les six personnes du premier cercle.",
+    html: tbl(["Heure", "De", "Vers", "Durée", "Borne"], [
+      ["20h40", "C. Roux", "G. Thibault", "(SMS)", "Siège"],
+      ["20h44", "G. Thibault", "C. Roux", "(SMS)", "Siège"],
+      ["21h12", "Ligne prépayée 07 55 xx xx 90", "I. Fontaine", "(SMS)", "Siège"],
+      ["23h12", "G. Thibault", "S. Roche", "52 s", "Siège, borne terrasse"],
+      ["23h14", "G. Thibault", "C. Roux", "(SMS)", "Siège"],
+      ["23h16", "C. Roux", "G. Thibault", "(SMS)", "Siège"],
+      ["23h58", "G. Thibault", "Mme Thibault", "3 min", "Siège"]]) +
+      `<p><b>Observation :</b> aucun appel de Me Thibault vers sa femme avant 23h58, donc après les deux morts. L'appel de 23h12 est passé depuis la terrasse, à l'écart du grand salon, vers le chef de la sécurité.</p>` +
+      note("Le contenu des SMS n'est pas disponible : les téléphones n'ont pas été saisis. Un téléphone manque (voir pièce 08, dossier Rouge).") },
+  { id: "19", d: "vert", title: "Enquête sur la ligne prépayée", src: "Brigade criminelle. Réquisition auprès de l'opérateur et du réseau de distribution.",
+    html: `<p>Le SMS reçu par Inès Fontaine à 21h12 provient d'une carte prépayée activée le 8 novembre dans un bureau de tabac de la rue de Turbigo (Paris 3e), le même jour qu'un appel au service client de l'opérateur.</p>` +
+      tbl(["Élément", "Constat"], [
+        ["Achat de la carte", "Espèces, tabac rue de Turbigo, 8 novembre, 11h20."],
+        ["Recharge unique", "20 EUR, le 9 novembre, par <b>carte bancaire professionnelle de Cabinet Thibault &amp; Associés</b> (recharge en ligne, justificatif de l'opérateur)."],
+        ["Activité de la ligne", "Trois SMS en tout : un à Inès Fontaine le 14 novembre à 21h12 (texte inconnu), deux autres à une ligne qui n'est plus attribuée. Ligne éteinte depuis 21h14."],
+        ["Géolocalisation", "Bornes du 8e arrondissement jusqu'à 18h, puis siège d'Aurelis à partir de 20h30."]]) +
+      note("Qui paie la recharge d'une ligne anonyme avec la carte de son cabinet ?") },
+
+  /* ------------------------------ JAUNE ------------------------------ */
+  { id: "20", d: "jaune", title: "Audition d'Élise Aurelis", src: "Fille de la victime. Audition du 17 novembre.", stamp: "Procès-verbal",
+    html: qa("Que s'est-il passé avec votre père à 20h30 ?", "Une dispute. Il voulait vendre la société à un groupe étranger et m'écarter du conseil. Je lui ai dit des choses que je regrette. Il a répondu qu'il changerait son testament lundi.") +
+      qa("Où étiez-vous entre 21h30 et 22h38 ?", "Au salon, avec les invités. Le Dr Marin m'a parlé presque tout le temps.") +
+      qa("Qu'avez-vous touché dans le bureau en trouvant votre père ?", "Rien, je suis ressortie en criant.") +
+      qa("Vos empreintes sont sur la tasse, par-dessus celles de votre père.", "...Bon. Oui, j'ai déplacé la tasse pour essayer de réveiller mon père. Et j'ai pris un papier sur le bureau : un projet de testament. Je ne voulais pas que quelqu'un le lise avant moi. Je ne l'ai pas détruit, le voici.") +
+      qa("Que contient ce projet ?", "Il me retire la majorité. Il y a une ligne en marge : « voir G.T. pour la validation lundi ». Mon père avait confiance en Gaspard Thibault pour tout cela.") +
+      qa("Où étiez-vous à 23h35 ?", "Au salon, avec le Dr Marin et Nadia Benali. On m'a confirmé la mort de mon père à 23h00 et j'étais incapable de bouger.") +
+      note("Note de l'enquêtrice : Élise cache d'abord un papier, ce qui est un délit mineur, mais son récit est cohérent avec les pièces. Ni son sac ni ses vêtements ne portent de trace de digoxine ou de colorant, et rien ne la place à l'office avant 22h38.") },
+  { id: "21", d: "jaune", title: "Audition de Victor Lenoir", src: "Directeur général. Audition du 17 novembre.", stamp: "Procès-verbal",
+    html: qa("Où étiez-vous cette nuit entre 23h et minuit ?", "Au salon, puis sur la terrasse. Je fumais. Je suis resté dans l'enceinte toute la soirée.") +
+      qa("Un justificatif de course VTC indique que vous êtes parti à 23h22 et revenu à 00h04.", "...Oui. Je ne voulais pas que cela se sache. J'avais rendez-vous avec un chasseur de têtes dans un hôtel. Lucien m'a prévenu mardi que mon contrat ne serait pas renouvelé lundi. Je cherche un poste.") +
+      qa("Avez-vous eu une dispute avec Camille Roux ce soir ?", "Vers 22h50, au salon. Elle me demandait pourquoi j'avais validé des factures d'une société, Orion Conseil. Je lui ai répondu qu'on me les avait recommandées, que j'avais signé de bonne foi. Elle m'a dit qu'elle avait « compris d'où cela venait » et qu'elle voulait voir quelqu'un avant le conseil. Elle n'a pas voulu dire qui.") +
+      qa("Qui vous avait recommandé ces factures ?", "Par courriel, Gaspard Thibault. Il est administrateur. Je n'ai jamais discuté une recommandation d'administrateur.") +
+      qa("Aviez-vous accès au bureau de Lucien Aurelis ?", "Je suis passé devant l'office à 21h27 pour aller en salle du conseil, c'est tout. Je n'ai pas approché de tisane.") +
+      note("Note de l'enquêtrice : Victor a menti sur son emploi du temps pour cacher un projet de départ, pas un crime. Un homme qui voulait « se faire oublier » ne se serait pas fait déposer devant un hôtel à son nom.") },
+  { id: "22", d: "jaune", title: "Audition du Dr Nadia Benali", src: "Directrice de la recherche. Audition du 17 novembre.", stamp: "Procès-verbal",
+    html: qa("Avez-vous accès à de la digoxine ?", "Au laboratoire R&D, nous conservons des boîtes de médicaments concurrents. Oui, de la Digoxélia, entre autres. Elles sont sous scellés, c'est signé au registre.") +
+      qa("Êtes-vous descendue au laboratoire pendant la soirée ?", "Non. Je n'y suis pas retournée après dix-sept heures.") +
+      qa("Votre badge indique 22h05 - 22h19.", "...Je suis descendue passer un appel. Il n'y a pas de réseau dans le grand salon, et le sous-sol est tranquille. J'appelais un concurrent, Pharmex, pour une offre d'emploi. Je ne voulais pas qu'on le sache chez Aurelis.") +
+      qa("Avez-vous ouvert les boîtes de Digoxélia ?", "Non, jamais. Vous pouvez compter les comprimés, il ne manque rien.") +
+      qa("Où étiez-vous à partir de 23h20 ?", "Au salon, avec Élise et le Dr Marin, jusqu'à ce qu'on nous annonce le décès de Camille.") +
+      note("Note de l'enquêtrice : Nadia a menti sur le badge, pour cacher une recherche d'emploi. Les boîtes de Digoxélia du laboratoire sont complètes (pièce 07).") },
+  { id: "23", d: "jaune", title: "Audition de Samuel Roche", src: "Chef de la sécurité. Audition du 17 novembre.", stamp: "Procès-verbal",
+    html: qa("Décrivez votre soirée.", "Poste de sécurité toute la soirée. J'ai fait une ronde complète à 23h10, y compris l'escalier B et le parking. Tout était calme.") +
+      qa("Les caméras C4 et C5 ont été arrêtées pendant seize minutes depuis votre console, avec votre identifiant.", "Ça arrive, le système plante. Je ne les ai pas arrêtées moi-même, ou alors par erreur en faisant une manipulation. Je ne m'en souviens pas.") +
+      qa("Les badges indiquent que vous êtes entré dans l'escalier B à 23h33. Pas à 23h10.", "Je ne sais pas ce que le badge dit, je vous dis ce que j'ai fait. Peut-être qu'il y avait deux rondes.") +
+      qa("Avez-vous reçu un appel entre 23h et minuit ?", "Non. Personne ne m'a appelé.") +
+      qa("Un appel de 52 secondes de Me Thibault à 23h12.", "...Ah, oui, Gaspard. Pour des consignes de départ de ses invités. Rien d'important.") +
+      qa("Votre lampe tactique a disparu.", "Je l'ai perdue vendredi en fin d'après-midi, pendant une ronde au parking. Je l'ai déclaré samedi matin, à la première heure.") +
+      qa("Vous avez reçu 14 000 euros d'Orion Conseil le 3 novembre.", "Un contrat de conseil en sécurité pour le cabinet de Me Thibault. Tout est en règle.") +
+      note("Note de l'enquêtrice : Roche a changé de version trois fois en dix minutes. Il est le seul à avoir dit « ronde à 23h10 » alors que les badges ne la montrent pas.") },
+  { id: "24", d: "jaune", title: "Audition d'Inès Fontaine", src: "Assistante de direction. Audition du 17 novembre.", stamp: "Procès-verbal",
+    html: qa("Quelle a été votre mission ce soir ?", "Préparer la tisane de Monsieur Aurelis, comme tous les soirs, et la lui porter à 21h30. Il prend toujours de la verveine.") +
+      qa("Vous avez été seule sept minutes dans l'office.", "Je prépare, je laisse infuser, je cherche le sucre. C'est tout.") +
+      qa("Vous avez reçu un SMS à 21h12 d'un numéro inconnu.", "De la publicité, je crois. Je l'ai effacé.") +
+      qa("Votre mère prend-elle de la Digoxélia ?", "Oui. Elle est très malade, elle est en maison de retraite. Je fais tout ce que je peux pour elle.") +
+      qa("Vous avez obtenu une deuxième boîte le 21 octobre, hors ordonnance.", "J'avais perdu la première. J'ai honte, je suis toujours débordée avec mon travail.") +
+      qa("Vous avez eu des difficultés pour régler la maison de retraite avant septembre ?", "Oui, c'était très dur. Et puis cela s'est arrangé.") +
+      qa("Comment cela s'est-il arrangé ?", "...Je ne veux pas en parler. Je n'ai rien fait à Monsieur Aurelis. Il était comme un père pour moi.") +
+      qa("Où étiez-vous entre 23h20 et 23h50 ?", "Devant le bureau de Monsieur, en attendant les pompes funèbres. Je ne suis pas descendue. Je n'ai jamais quitté ce couloir.") +
+      note("Note de l'enquêtrice : Inès s'effondre à chaque question sur sa mère. Elle ne nie pas l'accès à la Digoxélia, elle nie l'avoir utilisée.") },
+  { id: "25", d: "jaune", title: "Audition de Me Gaspard Thibault", src: "Avocat d'affaires, administrateur. Audition du 17 novembre.", stamp: "Procès-verbal",
+    html: qa("Quelle était votre relation avec Lucien Aurelis ?", "Un ami de trente ans. Je suis effondré. Je ferai tout pour vous aider à comprendre.") +
+      qa("Où étiez-vous à partir de 23h ?", "Au grand salon avec le Dr Marin, à qui je tenais compagnie. Je n'ai pas quitté la pièce, sauf pour un appel à ma femme, brièvement, sur la terrasse, pour la rassurer.") +
+      qa("Aucun appel n'a été passé vers votre femme avant minuit. En revanche, vous avez appelé Samuel Roche à 23h12.", "Roche ? Ah oui, je lui ai demandé de faire avancer ma voiture. Je confonds les heures, c'est la fatigue. Et j'ai appelé ma femme un peu avant minuit.") +
+      qa("Parlez-moi d'Orion Conseil.", "Un client du cabinet. Nous assurons sa domiciliation : c'est une pratique courante. Je ne suis ni gérant, ni actionnaire, ni bénéficiaire. Je n'en sais pas plus.") +
+      qa("Avez-vous recommandé les factures d'Orion à Victor Lenoir ?", "J'ai peut-être fait suivre un courriel, un client demandait de l'aide. Je ne vois pas où est le mal.") +
+      qa("Vous avez parlé à Camille Roux ce soir ?", "Quelques mots au salon, vers vingt heures. Rien d'important. Pauvre Camille.") +
+      qa("Qui bénéficie le plus de ces deux morts ?", "Élise, évidemment. Elle a hérité de son père, et elle déteste le conseil. Et puis Victor, qui perdait son poste. Je ne voudrais pas accuser, mais vous devriez regarder de ce côté.") +
+      note("Note de l'enquêtrice : Me Thibault parle très bien et accuse volontiers. Il est le seul à n'avoir « rien vu, rien fait, rien su » sur toute la nuit.") },
+  { id: "26", d: "jaune", title: "Témoignages indépendants", src: "Personnel de réception et invités. Déclarations recueillies le 15 novembre.", stamp: "Témoignages",
+    html: `<p><b>Karim Haddad, serveur.</b> « Vers 22h15, j'ai vu Mme Roux au salon avec sa mallette en cuir. Vers 23h27, je l'ai croisée dans le hall, elle regardait son téléphone, elle avait l'air pressée. Elle a pris la direction de l'escalier B. C'est moi qui l'ai retrouvée en bas à 23h52, quand je suis descendu chercher des bouteilles. »</p>
+<p><b>Dr Marin, médecin invité.</b> « J'ai constaté le décès de M. Aurelis avec le SAMU à 23h00. Ensuite j'ai passé le reste de la soirée au grand salon. Me Thibault est venu me retrouver vers 23h25, il revenait de la terrasse. Il m'a tenu la conversation jusqu'à ce qu'on annonce la deuxième mort. Il est resté dans le salon, sauf un bref appel passé de la terrasse vers minuit. »</p>
+<p><b>Mme Hélène Thibault (par téléphone).</b> « Mon mari m'a appelée à minuit moins deux pour me dire qu'il serait en retard. Avant cela, je n'ai reçu aucun message ni aucun appel de lui. »</p>` },
+
+  /* ------------------------------ REBONDISSEMENT ------------------------------ */
+  { id: "99", d: "noir", title: "Téléphone de Camille Roux : contenu récupéré", src: "Retrouvé dans une poubelle du parking par un agent de nettoyage le lundi 17 novembre. Extraction de la brigade.", twist: true, stamp: "Scellé",
+    html: tbl(["Heure", "Sens", "Contenu"], [
+      ["20h40", "Camille vers G. Thibault", "« J'ai trouvé quelque chose sur Orion. Il faut que je te parle avant le conseil. »"],
+      ["20h44", "G. Thibault vers Camille", "« Pas ce soir, il y a trop de monde. Reste discrète, on verra ça après le dîner. »"],
+      ["23h14", "G. Thibault vers Camille", "« Ne descends pas seule au parking, Samuel va t'accompagner. »"],
+      ["23h16", "Camille vers G. Thibault", "« Je prends l'escalier B, je te retrouve en bas. Apporte les contrats. »"]]) +
+      `<p><b>Brouillon de courriel enregistré dans le téléphone, jamais envoyé :</b></p>
+<p><i>« À : Lucien Aurelis. Objet : Orion. Lucien, la société Orion Conseil est domiciliée chez Gaspard, qui est son seul interlocuteur. Je pense qu'il est derrière ces 4,2 millions. Je lui laisse jusqu'à demain pour se justifier, sinon je te remets l'ensemble. Camille. »</i></p>
+<p>Tous les éléments sont désormais sur la table. À vous de décider qui a empoisonné, qui a frappé, et qui a tiré les ficelles.</p>` }
+];
+
+/* ---------- Personnages ---------- */
+const PEOPLE = [
+  { id: "lucien", name: "Lucien Aurelis", role: "Fondateur. 67 ans.", kind: "victim", look: { hair: "swept", beard: true, color: "#c9ced8" } },
+  { id: "camille", name: "Camille Roux", role: "Directrice financière. 41 ans.", kind: "victim", look: { hair: "bob", glasses: true, color: "#c9ced8" } },
+  { id: "elise", name: "Élise Aurelis", role: "Fille de la victime, avocate. 38 ans.", kind: "suspect", look: { hair: "tied", color: "#c9ced8" } },
+  { id: "victor", name: "Victor Lenoir", role: "Directeur général. 49 ans.", kind: "suspect", look: { hair: "short", tie: true, color: "#c9ced8" } },
+  { id: "nadia", name: "Dr Nadia Benali", role: "Directrice de la recherche. 44 ans.", kind: "suspect", look: { hair: "bun", glasses: true, coat: true, color: "#c9ced8" } },
+  { id: "roche", name: "Samuel Roche", role: "Chef de la sécurité. 52 ans.", kind: "suspect", look: { hair: "buzz", wide: true, color: "#c9ced8" } },
+  { id: "ines", name: "Inès Fontaine", role: "Assistante de direction. 34 ans.", kind: "suspect", look: { hair: "pony", color: "#c9ced8" } },
+  { id: "thibault", name: "Me Gaspard Thibault", role: "Avocat, administrateur. 61 ans.", kind: "suspect", look: { hair: "slick", mustache: true, tie: true, color: "#c9ced8" } }
+];
+const SUSPECT_OPTS = [["elise", "Élise Aurelis"], ["victor", "Victor Lenoir"], ["nadia", "Nadia Benali"], ["roche", "Samuel Roche"], ["ines", "Inès Fontaine"], ["thibault", "Gaspard Thibault"]];
+
+/* ---------- Caméras ---------- */
+const m = (h, mi, s = 0) => ((h < 6 ? h + 24 : h) - 21) * 60 + mi + s / 60;
+const CAMS = {
+  C1: { name: "C1 Hall d'accueil", place: "RDC", events: [] , empty: "Aucune extraction n'a été fournie pour cette caméra." },
+  C2: { name: "C2 Couloir R+1", place: "Premier étage", events: [
+    { a: m(21, 31), b: m(21, 33), t: "Inès Fontaine traverse le couloir avec un plateau et entre dans le bureau de Lucien (21h32). Elle ressort les mains vides à 21h33.", fig: "person" },
+    { a: m(21, 45), b: m(22, 38), t: "Personne n'entre dans le bureau de Lucien Aurelis. Il est seul." },
+    { a: m(22, 38), b: m(22, 40), t: "Élise Aurelis entre dans le bureau, puis en ressort en criant.", fig: "person" },
+    { a: m(23, 20), b: m(23, 50), t: "Inès Fontaine reste visible devant le bureau de Lucien, en attendant les pompes funèbres. Elle ne descend pas.", fig: "person" }
+  ] },
+  C3: { name: "C3 Office / pantry", place: "Premier étage", events: [
+    { a: m(21, 24), b: m(21, 31), t: "Inès Fontaine prépare la tisane. Elle est seule, dos à la caméra une partie du temps, les mains hors champ, devant la tasse.", fig: "back" },
+    { a: m(21, 27), b: m(21, 28), t: "Victor Lenoir passe devant la porte, regarde à l'intérieur, n'entre pas.", fig: "passing" },
+    { a: m(21, 40), b: m(21, 41), t: "Nadia Benali traverse l'office (40 secondes) jusqu'à la machine à café. Elle ne touche à rien.", fig: "passing" }
+  ] },
+  C4: { name: "C4 Parking -1", place: "Sous-sol", lost: [m(23, 28, 7), m(23, 44, 19)], events: [] , empty: "Parking vide." },
+  C5: { name: "C5 Escalier B, palier -1", place: "Sous-sol", lost: [m(23, 28, 12), m(23, 44, 23)], events: [
+    { a: m(23, 44, 23), b: m(23, 52), t: "Les images reprennent : seul un corps immobile est visible au pied de l'escalier.", fig: "body" },
+    { a: m(23, 52), b: m(23, 59), t: "Le serveur Karim Haddad entre dans le champ (alerte de mouvement 23h52).", fig: "person" }
+  ], empty: "Palier vide." }
+};
+const CAM_POS = { C1: [150, 140], C2: [90, 66], C3: [200, 40], C4: [120, 238], C5: [246, 238] };
+
+/* ---------- Indices ---------- */
+const HINT_COST = [2, 4, 6];
+const HINTS = {
+  q1: ["Quelqu'un a approché la tasse seul pendant sept minutes. Lisez bien la pièce 10.", "Parmi les suspects, une seule personne avait accès à de la Digoxélia hors laboratoire : pièces 05 et 06.", "Les pièces 06 et 17 relient la mère d'Inès Fontaine à la boîte de Digoxélia et à une dette d'EHPAD soudain réglée."],
+  q2: ["Pourquoi le colorant E110 est-il dans la tasse ? Regardez les comprimés blancs du pilulier (pièce 04).", "Seule la Digoxélia a un comprimé orange. Pièce 05. Qui en avait ?", "Comprimés écrasés dans la tisane préparée à l'office (21h24 à 21h31), tasse portée par Inès. Pièces 04, 05, 06, 10."],
+  q3: ["Seul l'escalier B a été utilisé. Qui a badgé juste après elle ? Pièce 12.", "Qui peut couper deux caméras depuis la console ? Pièce 11.", "Roche : console (11), badges (12), lampe disparue (13), appel (18) et 14 000 EUR d'Orion (17)."],
+  q4: ["Le légiste décrit l'objet : forme, matière, stries. Pièce 08.", "Quel objet du poste de sécurité correspond ? Pièce 13.", "Lampe tactique n°4 de S. Roche, aluminium anodisé noir, moletée, déclarée perdue après les faits (13), qui correspond à la description du 08."],
+  q5: ["Deux personnes sont manipulées : suivez l'argent qui sort d'Orion (pièce 17).", "Qui est derrière Orion ? Pièces 15, 16 et 19 pointent vers le même cabinet.", "Me Gaspard Thibault : domiciliation Orion (15), recharge par la carte du cabinet (19), appel à Roche (18), SMS à Camille (99). Ses mensonges : pièce 25."]
+};
+const HINT_Q = { q1: "Q1 L'empoisonneur", q2: "Q2 Le poison", q3: "Q3 Le meurtrier", q4: "Q4 L'arme", q5: "Q5 Le cerveau" };
+
+/* ---------- Accusation ---------- */
+const MOBILES = [["detour", "Cacher un détournement de 4,2 M EUR via Orion Conseil"], ["heritage", "Hériter des parts de Lucien Aurelis"], ["licenciement", "Éviter un licenciement imminent"], ["vengeance", "Une vengeance personnelle contre la famille"]];
+const POISONS = [["tisane", "Comprimés de Digoxélia écrasés dans la tisane, à l'office"], ["pilulier", "Les comprimés du pilulier de Lucien ont été remplacés"], ["verre", "Du poison versé dans un verre au grand salon"], ["injection", "Une injection pendant le discours"]];
+const WEAPONS = [["lampe", "Lampe tactique n°4 de Samuel Roche"], ["extincteur", "Un extincteur du parking"], ["cle", "Une clé à molette des locaux techniques"], ["bouteille", "Une bouteille du service"]];
+const PIECE_CHOICES = PIECES.filter(p => p.id !== "02" && p.id !== "01" && p.id !== "03").map(p => p.id);
+const Q7_VALID = ["15", "16", "17", "18", "19", "99"];
+const RANKS = [[90, "Commissaire divisionnaire", "L'affaire est bouclée."], [65, "Capitaine", "Le coupable est identifié, certains détails échappent."], [35, "Lieutenant", "De bonnes pistes, mais un coupable libre."], [0, "Affaire classée", "Le cerveau rentre chez lui."]];
+
+function score(a, hints) {
+  const rows = [];
+  const add = (label, ok, pts, max, why) => rows.push({ label, ok, pts: ok ? pts : 0, max, why });
+  add("Q1 Qui a empoisonné Lucien ?", a.q1 === "ines", 10, 10, "Inès Fontaine. Seule à l'office avec la tasse, boîte de Digoxélia obtenue hors ordonnance, dette de sa mère effacée par Orion.");
+  add("Q2 Comment le poison est-il arrivé ?", a.q2 === "tisane", 15, 15, "Des comprimés de Digoxélia (colorant E110) écrasés dans la tisane, pendant les sept minutes à l'office.");
+  add("Q3 Qui a tué Camille ?", a.q3 === "roche", 10, 10, "Samuel Roche. Il coupe C4 et C5, badge deux minutes après Camille, ment sur sa ronde.");
+  add("Q4 L'arme", a.q4w === "lampe", 10, 10, "La lampe tactique n°4, aluminium anodisé noir et moletée, déclarée perdue le lendemain.");
+  add("Q4 La pièce qui le prouve", ["08", "13"].includes(a.q4p), 5, 5, "Pièces 08 (description de l'arme) et 13 (lampe manquante).");
+  add("Q5 Le cerveau", a.q5 === "thibault", 15, 15, "Me Gaspard Thibault : il paie les deux exécutants avec l'argent détourné.");
+  add("Q6 Son mobile", a.q6 === "detour", 10, 10, "Sauver sa fraude de 4,2 M EUR : Lucien avait commandé un audit et Camille avait tout découvert.");
+  const sel = (a.q7 || []).slice(0, 3);
+  const valid = sel.filter(x => Q7_VALID.includes(x));
+  const q7 = valid.length * 8 + (valid.length === 3 ? 1 : 0);
+  rows.push({ label: "Q7 Trois pièces contre le cerveau", ok: valid.length === 3, pts: q7, max: 25, why: "Pièces acceptées : 15, 16, 17, 18, 19, 99. Vous avez cité " + (sel.length ? sel.join(", ") : "aucune pièce") + "." });
+  const base = rows.reduce((s, r) => s + r.pts, 0);
+  let pen = 0;
+  Object.entries(hints || {}).forEach(([, lv]) => { for (let i = 0; i < lv; i++) pen += HINT_COST[i]; });
+  const total = Math.max(0, base - pen);
+  const rank = RANKS.find(r => total >= r[0]);
+  return { rows, base, pen, total, rank };
+}
+
+const SOLUTION_HTML = `<p><b>L'empoisonneuse : Inès Fontaine. Le tueur : Samuel Roche. Le cerveau : Me Gaspard Thibault.</b></p>
+<p><b>Le mobile de Thibault.</b> Sauver sa fraude de 4,2 millions d'euros. Lucien Aurelis avait commandé un audit externe et allait en parler après le discours, et Camille Roux avait découvert la domiciliation d'Orion Conseil chez le cabinet. Les deux devaient disparaître le même soir, avant le conseil. Thibault ne touche à rien de ses mains : il paie Inès et Samuel avec l'argent même qu'il détourne.</p>
+<p><b>Inès Fontaine.</b> Sa mère Odile est en EHPAD et Inès ne parvenait plus à payer 3 800 EUR par mois. Depuis septembre, Orion Conseil règle la pension (17). Elle obtient une deuxième boîte de Digoxélia hors ordonnance le 21 octobre (06). Le 14 novembre à 21h12, un SMS d'une ligne prépayée lui dit « Maintenant. » (19). Elle écrase les comprimés orange dans la tisane de Lucien pendant ses sept minutes seule dans l'office (10) et la lui porte à 21h31. Lucien meurt à 22h38 ; le colorant E110 dans la tasse et l'estomac (04) ne s'explique que par la Digoxélia (05), pas par son traitement blanc.</p>
+<p><b>Samuel Roche.</b> Joueur endetté. Le 3 novembre, Orion lui verse 14 000 EUR, le 4 il solde sa dette au Cercle Haussmann (17). À 23h12, Thibault l'appelle depuis la terrasse (18) : c'est le signal. À 23h28, il coupe C4 et C5 depuis la console avec son login (11). Camille badge à 23h31 pour retrouver Thibault en bas (99), Roche badge à 23h33 (12) et la frappe à la nuque avec sa lampe tactique (08, 13). Il remonte au poste à 23h41 et rallume les caméras à 23h44. Le lendemain à 8h00, il déclare sa lampe n°4 « perdue ». Il emporte la mallette et jette le téléphone de Camille au parking.</p>
+<p><b>Gaspard Thibault.</b> Il organise tout depuis le salon, avec un alibi : près du Dr Marin dès 23h25 (26). Mais son appel à Roche (18), son mensonge sur sa « femme » (18, 26), la domiciliation d'Orion chez son cabinet (15), la carte bancaire de son cabinet qui recharge la ligne anonyme (19) et les SMS de Camille (99) l'accablent. Il a aussi détourné l'attention vers Élise et Victor (25).</p>
+<h3 style="font-size:22px;margin:14px 0 6px;text-transform:uppercase">Les fausses pistes</h3>` +
+  tbl(["Suspect", "Ce qu'il cache", "Pourquoi il n'est pas coupable"], [
+    ["Élise Aurelis", "A pris le projet de testament et déplacé la tasse.", "Empreintes sur la tasse après la mort (09), alibi au salon avec le Dr Marin, aucune trace de colorant ni de Digoxélia."],
+    ["Victor Lenoir", "A menti sur son emploi du temps (VTC, chasseur de têtes). Il a signé les factures Orion.", "Reçu VTC 23h22 à 00h04 (14), n'est jamais entré dans l'office (10), Camille elle-même le croit de bonne foi (16)."],
+    ["Nadia Benali", "A menti sur son badge de 22h05 (appel à un concurrent).", "Stock de Digoxélia intact (07), aucune arme, alibi au salon, passage de 40 secondes à l'office sans toucher à rien (10)."]]);
+
+</script>
+<script>
+(function () {
+"use strict";
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } }
+};
+const rid = n => Math.random().toString(36).slice(2, 2 + (n || 6));
+const PALETTE = ["#c62d36", "#1f5fd1", "#55627d", "#2c7a56", "#8a4fc2", "#b8741a", "#157a8c", "#a8325e"];
+const colorOf = id => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
+const fmtMs = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+const clock = mins => { const t = Math.round(mins * 60); const h = (21 + Math.floor(t / 3600)) % 24; const mi = Math.floor((t % 3600) / 60); const s = t % 60; return String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0") + ":" + String(s).padStart(2, "0"); };
+
+/* ====================== Couche réseau (en ligne ou local) ====================== */
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+const merge = (a, b) => { const o = Object.assign({}, a); for (const k of Object.keys(b)) o[k] = isObj(o[k]) && isObj(b[k]) ? merge(o[k], b[k]) : b[k]; return o; };
+
+const Local = {
+  docs: {}, fns: new Set(),
+  load() { try { this.docs = JSON.parse(ls.get("aurelis_local") || "{}"); } catch (e) { this.docs = {}; } },
+  save() { ls.set("aurelis_local", JSON.stringify(this.docs)); },
+  ping() { this.fns.forEach(f => f()); },
+  col(path) { const pre = path + "/"; const out = []; for (const k of Object.keys(this.docs)) { if (k.startsWith(pre) && !k.slice(pre.length).includes("/")) out.push(Object.assign({ id: k.slice(pre.length) }, this.docs[k])); } return out; }
+};
+Local.load();
+window.addEventListener("storage", e => { if (e.key === "aurelis_local") { Local.load(); Local.ping(); } });
+
+const P2P = {
+  docs: {}, fns: new Set(), peer: null, conns: new Map(), hostConn: null, isHost: false, code: null, closed: false, onWho: null,
+  ping() { this.fns.forEach(f => f()); },
+  col(path) { const pre = path + "/"; const out = []; for (const k of Object.keys(this.docs)) { if (k.startsWith(pre) && !k.slice(pre.length).includes("/")) out.push(Object.assign({ id: k.slice(pre.length) }, this.docs[k])); } return out; },
+  apply(op) {
+    if (op.t === "set") this.docs[op.p] = JSON.parse(JSON.stringify(op.d));
+    else if (op.t === "upd") this.docs[op.p] = merge(this.docs[op.p] || {}, JSON.parse(JSON.stringify(op.d)));
+    else if (op.t === "del") delete this.docs[op.p];
+    this.ping();
+  },
+  save() { if (this.isHost && this.code) ls.set("aurelis_p2p_" + this.code, JSON.stringify(this.docs)); },
+  bcast(msg) { this.conns.forEach(c => { try { if (c.open) c.send(msg); } catch (e) { /* connexion fermée */ } }); },
+  pids() { const l = [G.pid]; this.conns.forEach(c => { if (c.pid && c.open) l.push(c.pid); }); return l; },
+  sendWho() { const pids = this.pids(); this.bcast({ t: "who", pids }); if (this.onWho) this.onWho(pids); },
+  hostApply(op) { this.apply(op); this.save(); this.bcast({ t: "op", op }); },
+  send(op) {
+    if (this.isHost) return this.hostApply(op);
+    if (this.hostConn && this.hostConn.open) return this.hostConn.send({ t: "op", op });
+    throw Object.assign(new Error("hors ligne"), { code: "offline" });
+  },
+  hostGame(code) {
+    return new Promise((res, rej) => {
+      const peer = new window.Peer("aurelis-" + code.toLowerCase());
+      const to = setTimeout(() => rej(new Error("timeout")), 10000);
+      peer.on("open", () => {
+        clearTimeout(to); this.peer = peer; this.isHost = true; this.code = code; this.closed = false;
+        try { this.docs = JSON.parse(ls.get("aurelis_p2p_" + code) || "{}"); } catch (e) { this.docs = {}; }
+        res(true);
+      });
+      peer.on("error", err => { clearTimeout(to); if (this.isHost) onNetError(err); else rej(err); });
+      peer.on("connection", conn => {
+        this.conns.set(conn.peer, conn);
+        conn.on("open", () => { conn.send({ t: "snap", docs: this.docs }); });
+        conn.on("data", m => { if (m.t === "hello") { conn.pid = m.pid; this.sendWho(); } else if (m.t === "op") this.hostApply(m.op); });
+        conn.on("close", () => { this.conns.delete(conn.peer); this.sendWho(); });
+      });
+    });
+  },
+  connectGame(code) {
+    return new Promise((res, rej) => {
+      let done = false;
+      const fail = e => { if (!done) { done = true; rej(e); } };
+      const to = setTimeout(() => fail(new Error("timeout")), 10000);
+      const peer = new window.Peer();
+      peer.on("error", e => { if (!done) fail(e); else onNetError(e); });
+      peer.on("open", () => {
+        this.peer = peer; this.isHost = false; this.code = code; this.closed = false;
+        const conn = peer.connect("aurelis-" + code.toLowerCase(), { reliable: true });
+        this.hostConn = conn;
+        conn.on("open", () => conn.send({ t: "hello", pid: G.pid }));
+        conn.on("data", m => {
+          if (m.t === "snap") { this.docs = m.docs || {}; this.ping(); if (!done) { done = true; clearTimeout(to); res(true); } }
+          else if (m.t === "op") this.apply(m.op);
+          else if (m.t === "who" && this.onWho) this.onWho(m.pids || []);
+        });
+        conn.on("close", () => { if (!this.closed) { toast("Connexion à l'hôte perdue. Nouvelle tentative…"); setTimeout(() => this.retry(code, 0), 3000); } });
+      });
+    });
+  },
+  retry(code, n) {
+    if (this.closed || n > 12) return;
+    try { if (this.peer) this.peer.destroy(); } catch (e) { /* ok */ }
+    this.connectGame(code).then(() => toast("Reconnecté à la partie.")).catch(() => setTimeout(() => this.retry(code, n + 1), 4000));
+  },
+  close() { this.closed = true; try { this.conns.forEach(c => c.close()); } catch (e) { /* ok */ } try { this.peer && this.peer.destroy(); } catch (e) { /* ok */ } this.peer = null; this.hostConn = null; this.conns = new Map(); this.isHost = false; this.docs = {}; }
+};
+
+const Net = {
+  mode: "pending", db: null, room: null, queues: {},
+  async init() {
+    let db = null, room = null;
+    try {
+      if (window.claude && typeof window.claude.use === "function") {
+        const to = ms => new Promise(r => setTimeout(() => r(null), ms));
+        [db, room] = await Promise.all([Promise.race([window.claude.use("db"), to(7000)]), Promise.race([window.claude.use("room"), to(7000)])]);
+      }
+    } catch (e) { db = null; }
+    this.db = db; this.room = room; this.mode = db ? "online" : (window.AURELIS_P2P && window.Peer ? "p2p" : "local");
+    return this.mode;
+  },
+  async get(path) {
+    if (this.mode === "online") { const s = await this.db.doc(path).get(); return s.exists ? s.data() : null; }
+    if (this.mode === "p2p") return P2P.docs[path] || null;
+    return Local.docs[path] || null;
+  },
+  sub(colPath, cb) {
+    if (this.mode === "online") {
+      let un = null;
+      try { un = this.db.collection(colPath).onSnapshot(qs => cb(qs.docs.map(d => Object.assign({ id: d.id }, d.data()))), err => onNetError(err)); } catch (e) { onNetError(e); }
+      return () => { try { un && un(); } catch (e) { /* déjà arrêté */ } };
+    }
+    const S = this.mode === "p2p" ? P2P : Local;
+    const f = () => cb(S.col(colPath)); S.fns.add(f); f(); return () => S.fns.delete(f);
+  },
+  subDoc(path, cb) {
+    if (this.mode === "online") {
+      let un = null;
+      try { un = this.db.doc(path).onSnapshot(s => cb(s.exists ? s.data() : null), err => onNetError(err)); } catch (e) { onNetError(e); }
+      return () => { try { un && un(); } catch (e) { /* déjà arrêté */ } };
+    }
+    const S = this.mode === "p2p" ? P2P : Local;
+    const f = () => cb(S.docs[path] || null); S.fns.add(f); f(); return () => S.fns.delete(f);
+  },
+  queue(path, fn) { const q = (this.queues[path] || Promise.resolve()).then(fn).catch(onNetError); this.queues[path] = q; return q; },
+  set(path, data) {
+    return this.queue(path, async () => {
+      if (this.mode === "online") await this.db.doc(path).set(data);
+      else if (this.mode === "p2p") P2P.send({ t: "set", p: path, d: data });
+      else { Local.docs[path] = JSON.parse(JSON.stringify(data)); Local.save(); Local.ping(); }
+    });
+  },
+  update(path, data) {
+    return this.queue(path, async () => {
+      if (this.mode === "online") { try { await this.db.doc(path).update(data); } catch (e) { await this.db.doc(path).set(data); } }
+      else if (this.mode === "p2p") P2P.send({ t: "upd", p: path, d: data });
+      else { Local.docs[path] = merge(Local.docs[path] || {}, JSON.parse(JSON.stringify(data))); Local.save(); Local.ping(); }
+    });
+  },
+  del(path) {
+    return this.queue(path, async () => {
+      if (this.mode === "online") await this.db.doc(path).delete();
+      else if (this.mode === "p2p") P2P.send({ t: "del", p: path });
+      else { delete Local.docs[path]; Local.save(); Local.ping(); }
+    });
+  }
+};
+let netErrShown = false;
+function onNetError(err) {
+  const code = err && err.code;
+  if (netErrShown) return; netErrShown = true; setTimeout(() => { netErrShown = false; }, 4000);
+  if (code === "invalid_argument") toast("Écriture refusée : demandez un accès « Contributeur » à la personne qui partage le jeu.");
+  else if (code === "revoked") toast("Connexion à la partie perdue. Rechargez la page.");
+  else toast("Problème de connexion. La partie continue dès que le réseau revient.");
+}
+
+/* ====================== État ====================== */
+const G = {
+  view: "home", tab: "dossiers", code: null, pid: ls.get("aurelis_pid") || ("p" + rid(8)), name: ls.get("aurelis_name") || "",
+  players: [], board: [], chat: [], st: {}, peers: new Set(), subs: [], pieceId: "01", camSel: "C5", camT: m(23, 40), tick: null,
+  notes: {}, read: {}, noteColor: "yellow", loading: false
+};
+ls.set("aurelis_pid", G.pid);
+try { G.notes = JSON.parse(ls.get("aurelis_notes") || "{}"); G.read = JSON.parse(ls.get("aurelis_read") || "{}"); } catch (e) { G.notes = {}; G.read = {}; }
+
+const me = () => G.players.find(p => p.id === G.pid) || { id: G.pid, name: G.name, dossiers: {} };
+const ownerOf = d => { let best = null; G.players.forEach(p => { const t = p.dossiers && p.dossiers[d]; if (t && (!best || t < best.t || (t === best.t && p.id < best.p.id))) best = { t, p }; }); return best ? best.p : null; };
+const iOwn = d => { const o = ownerOf(d); return !!o && o.id === G.pid; };
+const started = () => !!(G.st && G.st.startAt);
+const isPaused = () => !!(G.st && G.st.pausedAt > 0 && !G.st.result);
+const elapsed = () => { if (!started()) return 0; const s = G.st; const end = s.result ? s.result.at : (s.pausedAt > 0 ? s.pausedAt : Date.now()); return Math.max(0, end - s.startAt - (s.pausedTotal || 0)); };
+const twistUnlocked = () => !!(G.st && (G.st.discovery || G.st.twistOpen)) || elapsed() >= 40 * 60000;
+const pinned = id => G.board.some(b => b.kind === "piece" && b.pieceId === id);
+function canView(p) { if (p.d === "central") return true; if (p.twist) return twistUnlocked(); return iOwn(p.d) || pinned(p.id); }
+
+/* ====================== Avatars ====================== */
+function avatar(look) {
+  const hair = "#1d2431", suit = look.coat ? "#dfe5ee" : "#47536b", skin = "#b9a89a";
+  let h = "";
+  const wide = look.wide ? 4 : 0;
+  h += `<path d="M${6 - wide} 100 C${6 - wide} 74 30 67 50 67 C70 67 ${94 + wide} 74 ${94 + wide} 100 Z" fill="${suit}"/>`;
+  if (look.coat) h += `<path d="M30 70 L50 100 L70 70 L50 66 Z" fill="#7b2d4e"/>`;
+  else h += `<path d="M38 68 L50 84 L62 68 Z" fill="#e8ebf1"/>`;
+  if (look.tie) h += `<path d="M47 76 L53 76 L55 98 L50 102 L45 98 Z" fill="${look.hair === "slick" ? "#1f5fd1" : "#c62d36"}"/>`;
+  if (look.wide) h += `<rect x="58" y="78" width="9" height="6" rx="1.5" fill="#d7dbe3"/>`;
+  h += `<rect x="43" y="56" width="14" height="14" fill="${skin}"/>`;
+  h += `<ellipse cx="50" cy="40" rx="17" ry="20" fill="${skin}"/>`;
+  const H = {
+    swept: `<path d="M32 38 C30 14 70 12 68 38 C64 24 44 22 32 38 Z" fill="#d5d9e0"/>`,
+    bob: `<path d="M30 52 C24 18 76 18 70 52 L66 52 C68 32 62 26 50 26 C38 26 32 32 34 52 Z" fill="#3a2a22"/>`,
+    tied: `<path d="M31 40 C29 16 71 16 69 40 C64 28 38 28 31 40 Z" fill="#7a3b22"/><circle cx="72" cy="36" r="6" fill="#7a3b22"/>`,
+    short: `<path d="M32 36 C31 16 69 16 68 36 C62 26 38 26 32 36 Z" fill="#6b6f78"/>`,
+    bun: `<path d="M32 38 C30 16 70 16 68 38 C62 26 38 26 32 38 Z" fill="${hair}"/><circle cx="50" cy="15" r="8" fill="${hair}"/>`,
+    buzz: `<path d="M33 34 C33 18 67 18 67 34 C60 28 40 28 33 34 Z" fill="#8b9099"/>`,
+    pony: `<path d="M32 40 C30 16 70 16 68 40 C62 27 38 27 32 40 Z" fill="#8a6a4a"/><path d="M66 30 C80 34 78 56 70 62 C74 50 72 40 64 36 Z" fill="#8a6a4a"/>`,
+    slick: `<path d="M32 36 C30 14 70 14 68 36 C64 22 42 20 32 36 Z" fill="#cfd3da"/>`
+  };
+  h += H[look.hair] || "";
+  if (look.beard) h += `<path d="M34 46 C36 66 64 66 66 46 C60 54 40 54 34 46 Z" fill="#e1e4ea"/>`;
+  if (look.mustache) h += `<path d="M41 50 C46 46 54 46 59 50 C54 52 46 52 41 50 Z" fill="#aab0bb"/>`;
+  if (look.glasses) h += `<g fill="none" stroke="#10151d" stroke-width="2"><circle cx="43" cy="40" r="5.5"/><circle cx="57" cy="40" r="5.5"/><path d="M48.5 40 H51.5"/></g>`;
+  return `<svg viewBox="0 0 100 100" role="img" aria-hidden="true">${h}</svg>`;
+}
+
+/* ====================== Plan ====================== */
+function planSVG(selected, interactive) {
+  const BY = { R: 24, D: 134, S: 242 }, H = 56;
+  const rooms = [
+    ["R", 10, 84, "Bureau de\nLucien", 1], ["R", 94, 58, "Antichambre\n(Inès)"], ["R", 152, 52, "Office"], ["R", 204, 62, "Salle du\nconseil"], ["R", 266, 64, "Bureaux DG\nFinance"],
+    ["D", 10, 110, "Grand salon"], ["D", 120, 60, "Hall"], ["D", 180, 60, "Poste de\nsécurité"], ["D", 240, 90, "Terrasse"],
+    ["S", 10, 190, "Parking -1"], ["S", 200, 46, "Escalier B", 1], ["S", 246, 84, "Locaux\ntechniques"]
+  ];
+  let s = `<svg class="plan" viewBox="0 0 340 312" role="group" aria-label="Plan du bâtiment">`;
+  s += `<text class="lvl" x="10" y="16">PREMIER ÉTAGE (R+1)</text><text class="lvl" x="10" y="126">REZ-DE-CHAUSSÉE</text><text class="lvl" x="10" y="234">SOUS-SOL (-1)</text>`;
+  rooms.forEach(r => {
+    const y = BY[r[0]], lines = r[3].split("\n");
+    s += `<g><rect class="room${r[4] ? " hot" : ""}" x="${r[1]}" y="${y}" width="${r[2]}" height="${H}" rx="2"/>`;
+    lines.forEach((ln, i) => { s += `<text x="${r[1] + r[2] / 2}" y="${y + 36 + i * 10 - (lines.length - 1) * 5}">${esc(ln)}</text>`; });
+    s += `</g>`;
+  });
+  s += `<rect x="10" y="84" width="320" height="14" fill="var(--bg2)" stroke="var(--line)"/><text x="280" y="94" style="font-size:7px;letter-spacing:.2em">COULOIR</text>`;
+  Object.keys(CAMS).forEach(id => {
+    const p = PLAN_POS[id];
+    s += `<g class="cam" ${interactive ? `role="button" tabindex="0" data-act="cam" data-cam="${id}"` : ""} aria-pressed="${selected === id}" aria-label="Caméra ${id}"><circle cx="${p[0]}" cy="${p[1]}" r="9"/><text x="${p[0]}" y="${p[1] + 3}">${id}</text></g>`;
+  });
+  return s + `</svg>`;
+}
+const PLAN_POS = { C1: [150, 146], C2: [60, 91], C3: [178, 38], C4: [105, 256], C5: [223, 254] };
+
+/* ====================== Caméra (console) ====================== */
+function sceneSVG(cam, fig) {
+  const line = "stroke:#a5d3bd;stroke-width:1.2;fill:none";
+  let g = `<svg class="scene" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><rect width="320" height="200" fill="#16221d"/>`;
+  if (cam === "C2") {
+    g += `<polygon points="0,0 320,0 190,80 130,80" fill="#1d2d27"/><polygon points="0,200 320,200 190,120 130,120" fill="#101a16"/><polygon points="0,0 130,80 130,120 0,200" fill="#1a2823"/><polygon points="320,0 190,80 190,120 320,200" fill="#1a2823"/><rect x="130" y="80" width="60" height="40" fill="#2d4a3e"/>`;
+    g += `<g style="${line}"><path d="M0 0 L130 80 M320 0 L190 80 M0 200 L130 120 M320 200 L190 120 M130 80 H190 V120 H130 Z"/><path d="M60 40 L60 160 M100 62 L100 138 M260 40 L260 160 M220 62 L220 138"/></g>`;
+  } else if (cam === "C3") {
+    g += `<rect y="120" width="320" height="80" fill="#101a16"/><rect x="30" y="100" width="260" height="30" fill="#25382f"/><rect x="30" y="130" width="260" height="70" fill="#1c2b25"/><rect x="40" y="30" width="90" height="50" fill="#1f322a"/><rect x="190" y="30" width="90" height="50" fill="#1f322a"/><g style="${line}"><path d="M30 100 H290 M30 130 H290 M40 30 H130 V80 H40 Z M190 30 H280 V80 H190 Z"/></g><rect x="150" y="82" width="20" height="18" rx="3" fill="#33493f"/><rect x="214" y="84" width="14" height="16" fill="#3a5348"/>`;
+  } else if (cam === "C1") {
+    g += `<rect y="130" width="320" height="70" fill="#101a16"/><g style="${line}"><path d="M60 0 V130 M140 0 V130 M220 0 V130 M280 0 V130 M0 130 H320"/><rect x="110" y="95" width="100" height="35"/></g>`;
+  } else if (cam === "C4") {
+    g += `<rect y="110" width="320" height="90" fill="#0f1814"/><g style="${line}"><path d="M70 0 V150 M170 0 V150 M270 0 V150 M0 110 H320 M20 190 L90 150 M160 190 L200 150 M250 190 L290 150"/></g><rect x="90" y="132" width="52" height="22" rx="4" fill="#26392f"/><rect x="200" y="140" width="56" height="24" rx="4" fill="#26392f"/>`;
+  } else {
+    g += `<rect width="320" height="200" fill="#13201a"/><g style="${line}"><path d="M0 40 L320 160 M0 70 L320 190 M0 10 L320 130 M0 100 L260 200 M60 0 L320 120"/></g><rect x="236" y="20" width="60" height="100" fill="#22372d" stroke="#a5d3bd" stroke-width="1.2"/><rect x="274" y="62" width="10" height="6" fill="#ff5c63"/>`;
+  }
+  if (fig === "person") g += `<g fill="#050807" opacity=".88"><circle cx="165" cy="92" r="9"/><path d="M148 140 C148 106 182 106 182 140 L182 168 H148 Z"/></g>`;
+  if (fig === "back") g += `<g fill="#050807" opacity=".9"><circle cx="130" cy="70" r="12"/><path d="M104 130 C104 86 156 86 156 130 L156 180 H104 Z"/></g>`;
+  if (fig === "passing") g += `<g fill="#050807" opacity=".6" style="filter:blur(2.2px)"><circle cx="262" cy="88" r="9"/><path d="M246 140 C246 106 278 106 278 140 L278 178 H246 Z"/></g>`;
+  if (fig === "body") g += `<g fill="#050807" opacity=".8"><ellipse cx="150" cy="176" rx="46" ry="9"/><circle cx="102" cy="172" r="7"/></g>`;
+  return g + `</svg>`;
+}
+const noiseURL = (() => { try { const c = document.createElement("canvas"); c.width = c.height = 140; const x = c.getContext("2d"); const d = x.createImageData(140, 140); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255 | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 90; } x.putImageData(d, 0, 0); return c.toDataURL(); } catch (e) { return ""; } })();
+function camState(id, t) {
+  const c = CAMS[id];
+  if (c.lost && t >= c.lost[0] && t < c.lost[1]) return { lost: true };
+  const act = c.events.filter(e => t >= e.a && t < e.b);
+  if (!act.length) return { text: c.empty || "Aucun mouvement notable à cette heure.", fig: null };
+  return { text: act.map(e => e.t).join(" "), fig: (act.find(e => e.fig) || {}).fig || null };
+}
+function updateCam() {
+  const box = $("#cctv"); if (!box) return;
+  const id = G.camSel, t = G.camT, st = camState(id, t);
+  box.classList.toggle("islost", !!st.lost);
+  const sc = $(".scene", box); const newScene = sceneSVG(id, st.fig);
+  if (sc && sc.outerHTML !== newScene) sc.outerHTML = newScene;
+  $("#cam-name").textContent = CAMS[id].name;
+  $("#cam-clock").textContent = "14/11  " + clock(t);
+  $("#cam-cap").textContent = st.lost ? "Aucune image enregistrée sur cette période. Voir le journal d'administration (pièce 11)." : st.text;
+  $("#scrub-val").textContent = clock(t);
+  $$(".tline button").forEach(b => b.setAttribute("aria-pressed", String(Math.abs(+b.dataset.t - t) < 0.5)));
+  $$("[data-act=cam]", $("#r-camplan") || document).forEach(g => g.setAttribute("aria-pressed", String(g.dataset.cam === id)));
+}
+
+/* ====================== Rendu ====================== */
+const app = () => $("#app");
+function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 3800); }
+
+function topHTML() {
+  const online = Net.mode === "online" || Net.mode === "p2p";
+  const ch = [];
+  ch.push(`<span class="chip ${online ? "on" : "off"}" title="${online ? (Net.mode === "p2p" ? "Connexion directe entre les appareils des joueurs. L'hôte doit garder la page ouverte." : "Partie partagée en direct entre les joueurs") : "Mode local : seuls les onglets de cet appareil sont synchronisés"}"><i></i>${online ? "En ligne" : Net.mode === "pending" ? "Connexion…" : "Mode local"}</span>`);
+  if (G.code) ch.push(`<span class="chip" title="Code de la partie">CODE ${esc(G.code)}</span>`);
+  if (G.view === "game" && started()) ch.push(`<span class="timer" id="timer" role="timer" aria-label="Temps restant">--:--</span>`);
+  if (G.view === "game" && started() && !(G.st && G.st.result)) ch.push(`<button class="btn sm" data-act="pause">${isPaused() ? "Reprendre" : "Pause"}</button>`);
+  return `<div class="wrap"><button class="brand" data-act="home" aria-label="Accueil"><svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L35 9 V21 C35 29 28 35 20 38 C12 35 5 29 5 21 V9 Z" fill="var(--d-noir)" stroke="var(--red)" stroke-width="2"/><path d="M20 3 L35 9 V21 C35 29 28 35 20 38 Z" fill="var(--blue)" opacity=".55"/><text x="20" y="25" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="17" fill="#fff">A</text></svg><span><b>Aurelis</b><small>Brigade criminelle</small></span></button><div class="chips">${ch.join("")}<claude-share style="--claude-height:36px;--claude-radius:8px"></claude-share><button class="iconbtn" data-act="theme" aria-label="Changer de thème"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div></div>`;
+}
+function renderTop() { const t = $("#top"); if (t) t.innerHTML = topHTML(); updateTimer(); }
+
+function homeHTML() {
+  return `<div class="wrap"><section class="hero"><div><span class="tape">Scène de crime : ne pas franchir</span><h1>L'affaire<br><em>Aurelis</em></h1><p class="lead">Un fondateur empoisonné pendant son gala. Une directrice financière retrouvée au pied d'un escalier. Quelqu'un a tout orchestré sans jamais se salir les mains. Vous avez une heure, un dossier chacun, et une seule règle : croiser vos pièces.</p><div class="facts"><div><b>2 à 4</b><span>enquêteurs</span></div><div><b>60 min</b><span>pour conclure</span></div><div><b>26</b><span>pièces au dossier</span></div></div></div>
+<div class="joinbox"><div class="field"><label for="in-name">Votre nom d'enquêteur</label><input id="in-name" class="input" maxlength="20" autocomplete="nickname" placeholder="Ex. Inspectrice Léa" value="${esc(G.name)}"></div>
+<button class="btn red big" style="width:100%" data-act="create">Ouvrir une nouvelle enquête</button>
+<div class="or">ou rejoindre</div>
+<div class="field"><label for="in-code">Code de la partie</label><input id="in-code" class="input codein" maxlength="4" autocomplete="off" placeholder="ABCD" value="${esc(ls.get("aurelis_code") || "")}"></div>
+<button class="btn blue big" style="width:100%" data-act="join">Rejoindre</button><div class="err" id="home-err" role="alert"></div></div></section>
+<section class="how" aria-label="Déroulé"><div><b>1. Salon</b><span>Créez la partie, partagez le code, chacun prend un dossier de couleur.</span></div><div><b>2. Lecture</b><span>Dix minutes de lecture. Personne ne voit les pièces des autres.</span></div><div><b>3. Mise en commun</b><span>Parlez, épinglez les pièces au tableau, relevez les mensonges.</span></div><div><b>4. Accusation</b><span>À 40 minutes, un scellé change la donne. Puis déposez l'accusation.</span></div></section>
+<p class="foot">Pour jouer à plusieurs, chaque joueur ouvre ce site sur son appareil et entre le même code. Le propriétaire du jeu doit partager le lien avec le niveau « Contributeur ».</p></div>`;
+}
+function lobbyHTML() {
+  return `<div class="wrap"><div class="lobby"><div class="panel"><h2>Choisissez votre dossier</h2><p class="sub">Un dossier de couleur par joueur. Seul le détenteur lit ses pièces. À 2 ou 3 joueurs, prenez-en plusieurs.</p><div class="dgrid" id="r-dos"></div></div>
+<div><div class="panel"><h2>Salle d'enquête</h2><p class="sub">Partagez ce code avec les autres enquêteurs.</p><div class="codebig"><span>${esc(G.code)}</span><button class="btn sm" data-act="copycode">Copier</button></div><ul class="plist" id="r-players"></ul><div id="r-start"></div></div></div></div></div>`;
+}
+function playersHTML(withDossiers) {
+  return G.players.slice().sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0)).map(p => {
+    const on = isOnline(p);
+    const tags = Object.keys(p.dossiers || {}).filter(d => ownerOf(d) && ownerOf(d).id === p.id).map(d => `<span class="dtag" style="background:${DOSSIERS[d].color}">${DOSSIERS[d].name}</span>`).join("");
+    return `<li><span class="pav" style="background:${colorOf(p.id)}">${esc((p.name || "?").trim().charAt(0).toUpperCase())}</span><span class="nm">${esc(p.name)}${p.id === G.pid ? " (vous)" : ""}</span><span class="tags">${tags}</span><span class="dot ${on ? "on" : ""}" title="${on ? "Connecté" : "Absent"}"></span></li>`;
+  }).join("") || `<li class="nm" style="color:var(--muted)">Personne pour l'instant.</li>`;
+}
+function isOnline(p) {
+  if (p.id === G.pid) return true;
+  if (Net.mode === "online" || Net.mode === "p2p") return G.peers.has(p.id);
+  return Date.now() - (p.seen || 0) < 20000;
+}
+function dossiersHTML() {
+  return PLAYER_DOSSIERS.map(d => {
+    const o = ownerOf(d), mine = o && o.id === G.pid, D = DOSSIERS[d];
+    const btn = mine ? `<button class="btn sm" data-act="release" data-d="${d}">Rendre ce dossier</button>` : o ? `<button class="btn sm" disabled>Pris par ${esc(o.name)}</button>` : `<button class="btn sm red" data-act="claim" data-d="${d}">Prendre ce dossier</button>`;
+    return `<div class="dcard ${mine ? "mine" : ""}" style="--dc:${D.color}"><h3>${D.name}</h3><p>${D.sub}</p><div class="who">${o ? (mine ? "À vous" : "Détenu par " + esc(o.name)) : "Libre"}</div>${btn}</div>`;
+  }).join("");
+}
+function startHTML() {
+  return `<label class="switch"><input type="checkbox" id="in-disc" ${G.st && G.st.discovery ? "checked" : ""}> Mode découverte : le scellé final est débloqué tout de suite (pour tester)</label><div style="margin-top:14px"><button class="btn red big" style="width:100%" data-act="start">Lancer l'enquête (60 min)</button></div><p class="sub" id="r-free" style="margin:10px 0 0"></p><div style="margin-top:12px"><button class="btn sm ghost" data-act="leave">Quitter la partie</button></div>`;
+}
+
+function gameHTML() {
+  const tabs = [["dossiers", "Dossiers"], ["plan", "Plan et caméras"], ["board", "Tableau"], ["accuse", "Accusation"]];
+  return `<div class="wrap"><div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab" role="tab" data-act="tab" data-tab="${k}" aria-selected="${G.tab === k}">${l}${k === "dossiers" && twistUnlocked() && !G.read["99"] ? `<span class="badge"></span>` : ""}</button>`).join("")}</div><div class="stage" id="stage" role="tabpanel"></div></div>`;
+}
+function stageHTML() {
+  if (G.tab === "dossiers") return `<div id="r-banner"></div><div class="docs"><nav class="dlist" id="r-dlist" aria-label="Pièces"></nav><div id="r-reader"></div></div>`;
+  if (G.tab === "plan") return `<div class="cams"><div id="r-camplan"></div><div id="r-console"></div></div>`;
+  if (G.tab === "board") return `<div class="boardgrid"><div><div class="sechead"><h3>Tableau d'enquête</h3></div><div class="cork" id="r-cork"></div><div class="noteform"><label for="note-txt" class="sub" style="margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Nouvelle note partagée</label><textarea id="note-txt" class="input" rows="2" maxlength="280" placeholder="Une hypothèse, une contradiction, une question..."></textarea><div class="row2" style="align-items:center"><div class="colors" id="r-colors"></div><button class="btn sm blue" data-act="addnote" style="flex:none">Épingler la note</button></div></div>
+<div class="chat"><div class="log" id="r-chat" aria-live="polite"></div><form id="chat-form"><input id="chat-in" class="input" maxlength="240" placeholder="Message à l'équipe" autocomplete="off"><button class="btn sm red" type="submit">Envoyer</button></form></div></div>
+<div><div class="sechead"><h3>Suspects</h3></div><div class="suspects" id="r-sus"></div></div></div>`;
+  return `<div id="r-acc"></div>`;
+}
+
+/* ----- onglet dossiers ----- */
+function bannerHTML() {
+  if (G.st && G.st.result) return "";
+  if (twistUnlocked()) return `<div class="banner twist"><b>Scellé débloqué</b><span>Une nouvelle pièce est disponible dans la liste « Scellé ».</span><button class="btn sm red" data-act="open" data-id="99">Ouvrir la pièce 99</button></div>`;
+  const el = elapsed();
+  if (el >= 25 * 60000) return `<div class="banner info"><b>Accusation prête ?</b><span>Si vous avez déjà une piste solide, vous pouvez ouvrir le scellé avant la 40e minute.</span><button class="btn sm" data-act="twist">Ouvrir maintenant</button></div>`;
+  return `<div class="banner info"><b>Scellé à venir</b><span>Une pièce décisive sera débloquée à la 40e minute de jeu.</span></div>`;
+}
+function dlistHTML() {
+  const groups = ["central", "rouge", "bleu", "vert", "jaune", "noir"];
+  return groups.map(g => {
+    const D = DOSSIERS[g], list = PIECES.filter(p => p.d === g);
+    if (g === "noir" && !twistUnlocked()) {
+      return `<div class="dgroup" style="--dc:${D.color}"><h4>${D.name}</h4><div class="lockbox"><b>Pièce 99 verrouillée.</b> Elle s'ouvre à la 40e minute (${started() ? fmtMs(Math.max(0, 40 * 60000 - elapsed())) + " restantes" : "dès le lancement de l'enquête"}).</div></div>`;
+    }
+    const own = ownerOf(g);
+    const head = g === "central" || g === "noir" ? "" : own ? `<small>${own.id === G.pid ? "vous" : esc(own.name)}</small>` : `<small>libre</small>`;
+    const items = list.map(p => {
+      if (canView(p)) return `<button class="pitem" style="--dc:${D.color}" data-act="open" data-id="${p.id}" aria-current="${G.pieceId === p.id}"><span class="n">${p.id}</span><span class="t">${esc(p.title)}</span>${G.read[p.id] ? `<span class="r">lu</span>` : ""}</button>`;
+      return "";
+    }).join("");
+    const shared = list.filter(p => canView(p) && p.d !== "central" && p.d !== "noir" && !iOwn(g)).length;
+    if (g !== "central" && g !== "noir" && !iOwn(g)) {
+      const body = own ? `Dossier détenu par <b>${esc(own.name)}</b>. ${shared ? "Les pièces épinglées au tableau restent visibles ci-dessous." : "Seules les pièces épinglées au tableau seront visibles pour vous."}` : `<b>Dossier libre.</b> ${list.length} pièces à lire. Prenez-le pour les consulter.`;
+      return `<div class="dgroup" style="--dc:${D.color}"><h4>Dossier ${D.name}${head}</h4><div class="lockbox">${body}${own ? "" : `<br><button class="btn sm red" data-act="claim" data-d="${g}" style="margin-top:8px">Prendre ce dossier</button>`}</div>${items}</div>`;
+    }
+    return `<div class="dgroup" style="--dc:${D.color}"><h4>${g === "central" ? "Dossier central" : g === "noir" ? "Scellé" : "Dossier " + D.name}${head}</h4>${items}</div>`;
+  }).join("");
+}
+function readerHTML() {
+  const p = PIECES.find(x => x.id === G.pieceId) || PIECES[0];
+  if (!canView(p)) return `<div class="empty"><div><h3 style="font-size:26px">Pièce verrouillée</h3><p>Demandez au détenteur du dossier de vous la montrer, ou de l'épingler au tableau.</p></div></div>`;
+  const D = DOSSIERS[p.d];
+  let body = p.html;
+  if (p.plan) body = `<div id="r-camplan">${planSVG(G.camSel, true)}</div><p class="note" id="plan-cap" style="margin-top:8px">Touchez une caméra pour la repérer.</p>` + body;
+  const pin = pinned(p.id);
+  const note = G.notes[p.id] || "";
+  return `<article class="paper" style="--dc:${D.color}"><div class="ph"><span>Pièce ${p.id}</span><small>${p.d === "noir" ? "SCELLÉ" : "Confidentiel, pièce à conviction"}</small></div>${p.stamp ? `<span class="stamp">${esc(p.stamp)}</span>` : ""}<div class="pb"><h2>${esc(p.title)}</h2><div class="src">${esc(p.src)}</div>${body}</div>
+<div class="pactions"><button class="btn sm" data-act="pin" data-id="${p.id}" ${pin ? "disabled" : ""}>${pin ? "Épinglée au tableau" : "Épingler au tableau (visible par tous)"}</button><button class="btn sm ghost" data-act="next" data-dir="-1" style="color:#1b1f27">Précédente</button><button class="btn sm ghost" data-act="next" data-dir="1" style="color:#1b1f27">Suivante</button></div>
+<div class="mynote"><label for="mynote">Mes notes privées sur cette pièce</label><textarea id="mynote" data-id="${p.id}" placeholder="Visible par vous seulement">${esc(note)}</textarea></div></article>`;
+}
+function renderDossiers() {
+  const b = $("#r-banner"); if (b) b.innerHTML = bannerHTML();
+  const l = $("#r-dlist"); if (l) l.innerHTML = dlistHTML();
+}
+function renderReader(markRead) {
+  const r = $("#r-reader"); if (!r) return;
+  r.innerHTML = readerHTML();
+  const p = PIECES.find(x => x.id === G.pieceId);
+  if (p && canView(p) && markRead) { if (!G.read[p.id]) { G.read[p.id] = 1; ls.set("aurelis_read", JSON.stringify(G.read)); renderDossiers(); } }
+  const f = $("#r-reader .paper"); if (f) f.scrollTop = 0;
+}
+
+/* ----- onglet plan ----- */
+function renderPlanTab() {
+  const cp = $("#r-camplan"), co = $("#r-console"); if (!cp || !co) return;
+  cp.innerHTML = `<div class="sechead"><h3>Plan du bâtiment</h3></div>${planSVG(G.camSel, true)}<p class="note" style="font-size:12.5px;color:var(--muted);margin-top:8px">Rouge : caméra. Choisissez-en une pour la visionner. Le rouge sombre au plan marque le bureau de la victime et l'escalier B.</p>`;
+  if (!iOwn("bleu")) {
+    const o = ownerOf("bleu");
+    co.innerHTML = `<div class="sechead"><h3>Console vidéo</h3></div><div class="lockbox" style="padding:22px"><b>Console réservée au dossier Bleu.</b><br>${o ? "Demandez à <b>" + esc(o.name) + "</b> ce qu'il voit, ou d'épingler les pièces 10 et 11 au tableau." : "Personne n'a pris le dossier Bleu."}${o ? "" : `<br><br><button class="btn red sm" data-act="claim" data-d="bleu">Prendre le dossier Bleu</button>`}</div>`;
+    return;
+  }
+  const c = CAMS[G.camSel];
+  const marks = [m(21, 0), m(21, 24), m(21, 31), m(22, 38), m(23, 28), m(23, 44), m(23, 52)];
+  co.innerHTML = `<div class="sechead"><h3>Console vidéo</h3></div><div class="cctv" id="cctv"><div class="scene"></div><div class="noise" style="background-image:url(${noiseURL})"></div><div class="scan"></div><div class="vig"></div><div class="lost">SIGNAL PERDU<small>Aucun enregistrement. Pas d'erreur système consignée.</small></div><div class="hud"><div class="l1"><span class="rec">REC</span><span id="cam-name">${esc(c.name)}</span></div><div class="l2"><span id="cam-clock"></span><span>SECU-01</span></div></div><div class="cap"><span id="cam-cap"></span></div></div>
+<div class="scrub"><div class="ctl"><b style="font-family:var(--f-display);font-size:18px;letter-spacing:.06em">HEURE</b><span id="scrub-val" class="chip" style="font-size:13px"></span><button class="btn sm" data-act="step" data-s="-1">-1 min</button><button class="btn sm" data-act="step" data-s="1">+1 min</button></div><input id="scrub" type="range" min="0" max="190" step="0.25" value="${G.camT}" aria-label="Heure de la vidéo"><div class="marks"><span>21:00</span><span>22:00</span><span>23:00</span><span>00:10</span></div><div class="tline" aria-label="Repères">${marks.map(t => `<button data-act="jump" data-t="${t}" aria-pressed="false">${clock(t).slice(0, 5)}</button>`).join("")}</div></div>`;
+  updateCam();
+}
+
+/* ----- onglet tableau ----- */
+function corkHTML() {
+  const items = G.board.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  if (!items.length) return `<div class="empty" style="grid-column:1/-1;min-height:120px">Rien d'épinglé. Épinglez une pièce depuis le lecteur, ou écrivez une note.</div>`;
+  return items.map((b, i) => {
+    const rot = ((i * 37) % 7 - 3) * 0.6;
+    if (b.kind === "piece") {
+      const p = PIECES.find(x => x.id === b.pieceId); if (!p) return "";
+      return `<button class="pin" style="--dc:${DOSSIERS[p.d].color};--rot:${rot}deg" data-act="open" data-id="${p.id}" data-goto="1"><b>Pièce ${p.id}</b>${esc(p.title)}<small>épinglée par ${esc(b.by || "?")}</small></button>`;
+    }
+    return `<div class="pin note c-${esc(b.color || "yellow")}" style="--rot:${rot}deg">${b.pid === G.pid ? `<button class="x" data-act="delnote" data-id="${esc(b.id)}" aria-label="Supprimer la note">×</button>` : ""}<p>${esc(b.text)}</p><small>${esc(b.by || "?")}</small></div>`;
+  }).join("");
+}
+function susHTML() {
+  const sus = (G.st && G.st.sus) || {};
+  return PEOPLE.map(p => {
+    const s = sus[p.id] || "neutral";
+    return `<div class="scard ${p.kind} st-${s}"><div class="pic">${avatar(p.look)}<span class="tag">${p.kind === "victim" ? "Victime" : "Suspect"}</span></div><div class="info"><div class="nm">${esc(p.name)}</div><div class="rl">${esc(p.role)}</div>${p.kind === "suspect" ? `<div class="seg" role="group" aria-label="Statut de ${esc(p.name)}"><button class="s-neutral" data-act="sus" data-id="${p.id}" data-s="neutral" aria-pressed="${s === "neutral"}">Neutre</button><button class="s-suspect" data-act="sus" data-id="${p.id}" data-s="suspect" aria-pressed="${s === "suspect"}">Suspect</button><button class="s-cleared" data-act="sus" data-id="${p.id}" data-s="cleared" aria-pressed="${s === "cleared"}">Écarté</button></div>` : ""}</div></div>`;
+  }).join("");
+}
+function chatHTML() {
+  const list = G.chat.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-60);
+  if (!list.length) return `<span class="msg" style="color:var(--muted)">Aucun message. Dites bonjour à l'équipe.</span>`;
+  return list.map(c => { const d = new Date(c.at || 0); return `<div class="msg ${c.pid === G.pid ? "me" : ""}"><b>${esc(c.name)}</b>${esc(c.text)}<time>${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}</time></div>`; }).join("");
+}
+function colorsHTML() { return [["yellow", "#f0d768", "Jaune"], ["red", "var(--red)", "Rouge"], ["blue", "var(--blue)", "Bleu"], ["gray", "#8a93a6", "Gris"]].map(([k, c, l]) => `<button class="cdot" style="background:${c}" data-act="ncolor" data-c="${k}" aria-pressed="${G.noteColor === k}" aria-label="Note ${l}"></button>`).join(""); }
+function renderBoard(parts) {
+  const all = !parts;
+  if (all || parts.cork) { const e = $("#r-cork"); if (e) e.innerHTML = corkHTML(); }
+  if (all || parts.sus) { const e = $("#r-sus"); if (e) e.innerHTML = susHTML(); }
+  if (all || parts.chat) { const e = $("#r-chat"); if (e) { const atEnd = e.scrollHeight - e.scrollTop - e.clientHeight < 40; e.innerHTML = chatHTML(); if (atEnd || all) e.scrollTop = e.scrollHeight; } }
+  if (all) { const e = $("#r-colors"); if (e) e.innerHTML = colorsHTML(); }
+}
+
+/* ----- onglet accusation ----- */
+function accHTML() {
+  const st = G.st || {}, a = st.acc || {}, hints = st.hints || {};
+  if (st.result) return resultHTML(st.result);
+  const opt = (q, val, label) => `<button class="opt" data-act="ans" data-q="${q}" data-v="${val}" aria-pressed="${a[q] === val}">${esc(label)}</button>`;
+  const hint = q => {
+    const lv = hints[q] || 0; let h = "";
+    for (let i = 0; i < lv; i++) h += `<div class="hint"><em>Indice ${i + 1} (-${HINT_COST[i]})</em>${esc(HINTS[q][i])}</div>`;
+    const next = lv < 3 ? `<button class="btn sm ghost" data-act="hint" data-q="${q}">Révéler un indice (-${HINT_COST[lv]} pts)</button>` : "";
+    return `<div class="hintbox">${h}${next}</div>`;
+  };
+  const susOpts = q => SUSPECT_OPTS.map(([v, l]) => opt(q, v, l)).join("");
+  const q7 = a.q7 || [];
+  return `<div class="acc"><div>
+<div class="q"><div class="qh"><b>Q1 Qui a empoisonné Lucien Aurelis ?</b><span>10 pts</span></div><div class="opts">${susOpts("q1")}</div>${hint("q1")}</div>
+<div class="q"><div class="qh"><b>Q2 Comment le poison est-il arrivé jusqu'à lui ?</b><span>15 pts</span></div><div class="opts">${POISONS.map(([v, l]) => opt("q2", v, l)).join("")}</div>${hint("q2")}</div>
+<div class="q"><div class="qh"><b>Q3 Qui a tué Camille Roux ?</b><span>10 pts</span></div><div class="opts">${susOpts("q3")}</div>${hint("q3")}</div>
+<div class="q"><div class="qh"><b>Q4 Avec quelle arme, et quelle pièce le prouve ?</b><span>15 pts</span></div><div class="opts">${WEAPONS.map(([v, l]) => opt("q4w", v, l)).join("")}</div><p class="sub" style="margin:10px 0 6px;font-size:13px;color:var(--muted)">Pièce qui le prouve :</p><div class="opts">${["05", "08", "10", "11", "12", "13", "18"].map(v => opt("q4p", v, v).replace('class="opt"', 'class="opt pc"')).join("")}</div>${hint("q4")}</div>
+<div class="q"><div class="qh"><b>Q5 Qui est le cerveau de l'affaire ?</b><span>15 pts</span></div><div class="opts">${susOpts("q5")}</div>${hint("q5")}</div>
+<div class="q"><div class="qh"><b>Q6 Quel est son mobile ?</b><span>10 pts</span></div><div class="opts">${MOBILES.map(([v, l]) => opt("q6", v, l)).join("")}</div></div>
+<div class="q"><div class="qh"><b>Q7 Trois pièces qui le prouvent</b><span>25 pts</span></div><p class="sub" style="margin:0 0 8px;font-size:13px;color:var(--muted)">Choisissez-en trois (${q7.length}/3).</p><div class="opts">${PIECE_CHOICES.map(v => `<button class="opt pc" data-act="q7" data-v="${v}" aria-pressed="${q7.includes(v)}">${v}</button>`).join("")}</div></div></div>
+<aside class="panel" style="position:sticky;top:84px"><h2>Déposer l'accusation</h2><p class="sub">Les réponses sont partagées en direct : mettez-vous d'accord avant de déposer. Une seule accusation par partie.</p><div id="r-accsum">${accSummary(a, hints)}</div><button class="btn red big" style="width:100%;margin-top:12px" data-act="submit">Déposer l'accusation</button></aside></div>`;
+}
+function accSummary(a, hints) {
+  const need = ["q1", "q2", "q3", "q4w", "q4p", "q5", "q6"].filter(k => !a[k]).length + ((a.q7 || []).length < 3 ? 1 : 0);
+  const pen = Object.values(hints || {}).reduce((s, lv) => s + HINT_COST.slice(0, lv).reduce((x, y) => x + y, 0), 0);
+  return `<p style="font-size:14px">${need ? `<b>${need}</b> réponse${need > 1 ? "s" : ""} manquante${need > 1 ? "s" : ""}.` : "<b>Toutes les réponses sont remplies.</b>"}</p><p style="font-size:14px;color:var(--muted)">Indices utilisés : points déduits <b style="color:var(--fg)">-${pen}</b>.</p>`;
+}
+function resultHTML(res) {
+  const sc = score(res.answers || {}, res.hints || {});
+  const rows = sc.rows.map(r => `<div class="rrow ${r.ok ? "ok" : "ko"}"><span class="ic">${r.ok ? "✓" : "✗"}</span><div>${esc(r.label)}<small>${esc(r.why)}</small></div><span class="pts">${r.pts}/${r.max}</span></div>`).join("");
+  return `<div class="acc"><div><div class="verdict"><span class="tape">Dossier clos</span><div class="score">${sc.total}<small>/100</small></div><div class="rank">${esc(sc.rank[1])}</div><p style="color:var(--muted)">${esc(sc.rank[2])}</p><p style="font-size:13px;color:var(--muted)">Accusation déposée par ${esc(res.by || "?")}. Points avant indices : ${sc.base}, indices : -${sc.pen}.</p></div><div class="rows">${rows}</div>
+<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn red" data-act="leave">Quitter la partie</button><button class="btn" data-act="home">Nouvelle enquête</button></div></div>
+<div class="sol"><article class="paper" style="--dc:var(--d-rouge)"><div class="ph"><span>Solution</span><small>Dossier clos</small></div><div class="pb"><h2>Ce qui s'est vraiment passé</h2><div class="src">Reconstitution complète de l'affaire Aurelis</div>${SOLUTION_HTML}</div></article></div></div>`;
+}
+function renderAcc() { const e = $("#r-acc"); if (e) e.innerHTML = accHTML(); }
+
+/* ====================== Actions ====================== */
+function updateTimer() {
+  const t = $("#timer"); if (!t) return;
+  const left = 60 * 60000 - elapsed();
+  t.textContent = left >= 0 ? fmtMs(left) : "-" + fmtMs(-left);
+  t.classList.toggle("low", left < 5 * 60000 && !isPaused());
+  t.classList.toggle("paused", isPaused());
+  t.classList.toggle("stopped", !!(G.st && G.st.result));
+}
+function show(view) {
+  G.view = view;
+  app().innerHTML = view === "home" ? homeHTML() : view === "lobby" ? lobbyHTML() : gameHTML();
+  renderTop();
+  if (view === "lobby") renderLobby();
+  if (view === "game") renderStage();
+  window.scrollTo(0, 0);
+}
+function renderLobby() {
+  const a = $("#r-dos"), b = $("#r-players"), c = $("#r-start");
+  if (a) a.innerHTML = dossiersHTML(); if (b) b.innerHTML = playersHTML(); if (c && !c.dataset.done) { c.innerHTML = startHTML(); c.dataset.done = "1"; }
+  const f = $("#r-free"); if (f) { const free = PLAYER_DOSSIERS.filter(d => !ownerOf(d)).length; f.textContent = free ? free + (free > 1 ? " dossiers libres" : " dossier libre") + ". Il restera possible de les prendre en cours de partie." : "Tous les dossiers sont pris."; }
+}
+function renderStage() {
+  const s = $("#stage"); if (!s) return;
+  $$(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === G.tab)));
+  s.innerHTML = stageHTML();
+  if (G.tab === "dossiers") { renderDossiers(); renderReader(true); }
+  else if (G.tab === "plan") renderPlanTab();
+  else if (G.tab === "board") renderBoard();
+  else renderAcc();
+}
+function refreshLive(what) {
+  if (G.view === "lobby") { if (what.players) renderLobby(); if (what.state && started()) enterGame(); return; }
+  if (G.view !== "game") return;
+  if (what.state && !started()) return;
+  if (what.players || what.state || what.board) {
+    renderTop();
+    if (G.tab === "dossiers") { renderDossiers(); if (what.board || what.players || what.state) { const p = PIECES.find(x => x.id === G.pieceId); const before = $("#mynote"); const keep = before ? before.value : null; if (!before || !p || what.board) { renderReader(false); if (keep != null && $("#mynote")) $("#mynote").value = keep; } } }
+    if (G.tab === "plan" && what.players) renderPlanTab();
+    if (G.tab === "board") { if (what.board) renderBoard({ cork: 1 }); if (what.state) renderBoard({ sus: 1 }); }
+    if (G.tab === "accuse" && what.state) renderAcc();
+  }
+  if (what.chat && G.tab === "board") renderBoard({ chat: 1 });
+}
+function enterGame() { if (G.view !== "game") { G.tab = "dossiers"; show("game"); startTick(); } }
+function startTick() { clearInterval(G.tick); G.tick = setInterval(() => { updateTimer(); if (G.view === "game" && G.tab === "dossiers" && !twistUnlocked()) { const b = $("#r-banner"); if (b && Math.floor(elapsed() / 1000) % 15 === 0) renderDossiers(); } if (G.view === "game" && twistUnlocked() && !G.twistSeen) { G.twistSeen = true; renderDossiers(); const bb = $("#r-banner"); if (bb) bb.innerHTML = bannerHTML(); toast("Un scellé vient d'être débloqué : pièce 99."); $$(".tab")[0] && ($$(".tab")[0].innerHTML = "Dossiers<span class=\"badge\"></span>"); } if (Net.mode === "local" && G.code) { const p = me(); if (p && p.id) Net.update(`games/${G.code}/players/${G.pid}`, { seen: Date.now() }); } }, 1000); }
+
+async function openGame(code, creating) {
+  const name = ($("#in-name") && $("#in-name").value.trim()) || G.name;
+  const err = t => { const e = $("#home-err"); if (e) e.textContent = t; };
+  if (!name) { err("Entrez votre nom d'enquêteur."); const i = $("#in-name"); i && i.focus(); return; }
+  G.name = name; ls.set("aurelis_name", name);
+  if (G.loading) return; G.loading = true;
+  try {
+    if (Net.mode === "pending") { err("Connexion en cours…"); await Net.ready; renderTop(); err(""); }
+    if (Net.mode === "p2p") {
+      if (creating) {
+        const L0 = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let ok = false;
+        for (let k = 0; k < 6 && !ok; k++) {
+          code = ""; for (let i = 0; i < 4; i++) code += L0[Math.floor(Math.random() * L0.length)];
+          try { await P2P.hostGame(code); ok = true; } catch (e) { if (!e || e.type !== "unavailable-id") throw e; }
+        }
+        if (!ok) { err("Impossible de créer la partie. Réessayez."); return; }
+        ls.set("aurelis_p2p_host_" + code, G.pid);
+      } else {
+        code = (code || "").toUpperCase().replace(/[^A-Z]/g, "");
+        if (code.length !== 4) { err("Le code comporte 4 lettres."); return; }
+        try { if (ls.get("aurelis_p2p_host_" + code) === G.pid) await P2P.hostGame(code); else await P2P.connectGame(code); }
+        catch (e) { err("Impossible de joindre la partie. Vérifiez le code, et que l'hôte garde sa page ouverte."); return; }
+      }
+      P2P.onWho = pids => { G.peers = new Set(pids); if (G.view === "lobby") renderLobby(); else if (G.view === "game") renderTop(); };
+      P2P.sendWho && P2P.isHost && P2P.sendWho();
+    }
+    if (creating) {
+      const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; if (Net.mode !== "p2p") { code = ""; for (let i = 0; i < 4; i++) code += L[Math.floor(Math.random() * L.length)]; }
+      await Net.set(`games/${code}`, { createdAt: Date.now(), host: G.pid });
+      await Net.set(`games/${code}/state/main`, { createdAt: Date.now(), sus: {} });
+    } else {
+      if (Net.mode !== "p2p") code = (code || "").toUpperCase().replace(/[^A-Z]/g, "");
+      if (code.length !== 4) { err("Le code comporte 4 lettres."); return; }
+      let g = null; try { g = await Net.get(`games/${code}`); } catch (e) { g = null; }
+      if (!g) { err("Aucune partie avec ce code. Vérifiez-le, ou créez une enquête."); return; }
+    }
+    G.code = code; ls.set("aurelis_code", code);
+    const existing = await Net.get(`games/${code}/players/${G.pid}`);
+    const me0 = existing ? Object.assign({}, existing, { name }) : { name, joinedAt: Date.now(), dossiers: {} };
+    me0.seen = Date.now();
+    await Net.set(`games/${code}/players/${G.pid}`, me0);
+    subscribe();
+    presence();
+    show("lobby");
+  } catch (e) { err("Impossible d'ouvrir la partie. Réessayez."); onNetError(e); }
+  finally { G.loading = false; }
+}
+function subscribe() {
+  unsubscribeAll();
+  const c = G.code, base = `games/${c}`, ff = {};
+  const sched = k => { ff[k] = true; if (ff.t) return; ff.t = setTimeout(() => { const w = Object.assign({}, ff); delete w.t; Object.keys(ff).forEach(x => delete ff[x]); refreshLive(w); }, 30); };
+  G.subs.push(Net.sub(`${base}/players`, l => { G.players = l; sched("players"); }));
+  G.subs.push(Net.sub(`${base}/board`, l => { G.board = l; sched("board"); }));
+  G.subs.push(Net.sub(`${base}/chat`, l => { G.chat = l; sched("chat"); }));
+  G.subs.push(Net.subDoc(`${base}/state/main`, d => { G.st = d || {}; sched("state"); if (started() && G.view === "lobby") enterGame(); }));
+}
+function unsubscribeAll() { G.subs.forEach(u => { try { u(); } catch (e) { /* ok */ } }); G.subs = []; }
+function presence() {
+  const r = Net.room; if (!r) return;
+  try { r.presence({ pid: G.pid, name: G.name }); if (!G.roomSub) { G.roomSub = true; r.onPeers(ch => { G.peers = new Set(ch.peers.map(p => p.presence && p.presence.pid).filter(Boolean)); if (G.view === "lobby") renderLobby(); else if (G.view === "game") { renderTop(); } }); } } catch (e) { /* présence indisponible */ }
+}
+function leave() { if (Net.mode === "p2p") P2P.close(); clearInterval(G.tick); unsubscribeAll(); G.code = null; G.players = []; G.board = []; G.chat = []; G.st = {}; G.twistSeen = false; show("home"); }
+
+function savePlayer(mutator) {
+  const p = Object.assign({ name: G.name, joinedAt: Date.now(), dossiers: {} }, JSON.parse(JSON.stringify(me())));
+  mutator(p); p.seen = Date.now();
+  return Net.set(`games/${G.code}/players/${G.pid}`, p);
+}
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act;
+  if (act === "create") return openGame("", true);
+  if (act === "join") return openGame($("#in-code").value, false);
+  if (act === "home") { if (G.code && G.view !== "home") return leave(); return show("home"); }
+  if (act === "leave") return leave();
+  if (act === "theme") { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; ls.set("aurelis_theme", r.dataset.theme); return; }
+  if (act === "copycode") { const done = () => toast("Code copié : " + G.code); try { navigator.clipboard.writeText(G.code).then(done, () => toast("Code : " + G.code)); } catch (er) { toast("Code : " + G.code); } return; }
+  if (act === "claim") { savePlayer(p => { p.dossiers[el.dataset.d] = Date.now(); }); return; }
+  if (act === "release") { savePlayer(p => { delete p.dossiers[el.dataset.d]; }); return; }
+  if (act === "start") { if (started()) return enterGame(); const disc = $("#in-disc"); Net.update(`games/${G.code}/state/main`, { startAt: Date.now(), discovery: !!(disc && disc.checked) }); return; }
+  if (act === "tab") { G.tab = el.dataset.tab; return renderStage(); }
+  if (act === "open") { const p = PIECES.find(x => x.id === el.dataset.id); if (!p) return; G.pieceId = p.id; if (G.tab !== "dossiers") { G.tab = "dossiers"; renderStage(); } else { renderDossiers(); renderReader(true); } if (el.dataset.id === "99") { G.read["99"] = 1; } if (matchMedia("(max-width: 920px)").matches) { const r = $("#r-reader"); if (r) r.scrollIntoView({ block: "start" }); } return; }
+  if (act === "next") { const vis = PIECES.filter(canView); const i = vis.findIndex(x => x.id === G.pieceId); const n = vis[(i + +el.dataset.dir + vis.length) % vis.length]; G.pieceId = n.id; renderDossiers(); renderReader(true); return; }
+  if (act === "pin") { Net.set(`games/${G.code}/board/p${el.dataset.id}`, { kind: "piece", pieceId: el.dataset.id, by: G.name, pid: G.pid, at: Date.now() }); toast("Pièce " + el.dataset.id + " épinglée au tableau."); return; }
+  if (act === "cam") { G.camSel = el.dataset.cam; if ($("#cctv")) { updateCam(); } else { const cap = $("#plan-cap"); if (cap) cap.textContent = CAMS[G.camSel].name + " (" + CAMS[G.camSel].place + ")."; $$("[data-act=cam]").forEach(g => g.setAttribute("aria-pressed", String(g.dataset.cam === G.camSel))); } return; }
+  if (act === "step") { G.camT = Math.min(190, Math.max(0, G.camT + (+el.dataset.s))); $("#scrub").value = G.camT; return updateCam(); }
+  if (act === "jump") { G.camT = +el.dataset.t; $("#scrub").value = G.camT; return updateCam(); }
+  if (act === "pause") { const s = G.st || {}, now = Date.now(); if (isPaused()) Net.update(`games/${G.code}/state/main`, { pausedAt: 0, pausedTotal: (s.pausedTotal || 0) + (now - s.pausedAt) }); else Net.update(`games/${G.code}/state/main`, { pausedAt: now }); return; }
+  if (act === "twist") { Net.update(`games/${G.code}/state/main`, { twistOpen: true }); return; }
+  if (act === "addnote") { const t = $("#note-txt"); const v = t.value.trim(); if (!v) return t.focus(); t.value = ""; Net.set(`games/${G.code}/board/n${Date.now().toString(36)}${rid(3)}`, { kind: "note", text: v, color: G.noteColor, by: G.name, pid: G.pid, at: Date.now() }); return; }
+  if (act === "delnote") { Net.del(`games/${G.code}/board/${el.dataset.id}`); return; }
+  if (act === "ncolor") { G.noteColor = el.dataset.c; const c = $("#r-colors"); if (c) c.innerHTML = colorsHTML(); return; }
+  if (act === "sus") { Net.update(`games/${G.code}/state/main`, { sus: { [el.dataset.id]: el.dataset.s } }); return; }
+  if (act === "ans") { Net.update(`games/${G.code}/state/main`, { acc: { [el.dataset.q]: el.dataset.v } }); return; }
+  if (act === "q7") { const cur = ((G.st.acc || {}).q7 || []).slice(); const v = el.dataset.v; const i = cur.indexOf(v); if (i >= 0) cur.splice(i, 1); else if (cur.length < 3) cur.push(v); else return toast("Trois pièces au maximum. Retirez-en une d'abord."); Net.update(`games/${G.code}/state/main`, { acc: { q7: cur } }); return; }
+  if (act === "hint") { const q = el.dataset.q; const lv = ((G.st.hints || {})[q] || 0); if (lv >= 3) return; Net.update(`games/${G.code}/state/main`, { hints: { [q]: lv + 1 } }); return; }
+  if (act === "submit") {
+    const a = (G.st && G.st.acc) || {};
+    const missing = ["q1", "q2", "q3", "q4w", "q4p", "q5", "q6"].filter(k => !a[k]).length + ((a.q7 || []).length < 3 ? 1 : 0);
+    if (missing && !el.dataset.sure) { el.dataset.sure = "1"; el.textContent = missing + " réponse(s) manquante(s). Déposer quand même ?"; return; }
+    Net.update(`games/${G.code}/state/main`, { result: { answers: a, hints: (G.st && G.st.hints) || {}, by: G.name, at: Date.now() } }); return;
+  }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "scrub") { G.camT = +e.target.value; updateCam(); }
+  if (e.target.id === "mynote") { G.notes[e.target.dataset.id] = e.target.value; ls.set("aurelis_notes", JSON.stringify(G.notes)); }
+  if (e.target.id === "in-code") e.target.value = e.target.value.toUpperCase().replace(/[^A-Za-z]/g, "");
+});
+document.addEventListener("submit", e => {
+  if (e.target.id === "chat-form") { e.preventDefault(); const i = $("#chat-in"); const v = i.value.trim(); if (!v) return; i.value = ""; Net.set(`games/${G.code}/chat/c${Date.now().toString(36)}${rid(3)}`, { pid: G.pid, name: G.name, text: v, at: Date.now() }); }
+});
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("g.cam")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
+  if (e.key === "Enter" && e.target.id === "in-code") { e.preventDefault(); openGame(e.target.value, false); }
+  if (e.key === "Enter" && e.target.id === "in-name") { e.preventDefault(); openGame($("#in-code").value, !$("#in-code").value); }
+});
+
+/* ====================== Démarrage ====================== */
+(function boot() {
+  const th = ls.get("aurelis_theme"); if (th) document.documentElement.dataset.theme = th;
+  document.body.insertAdjacentHTML("afterbegin", `<div class="beacon" aria-hidden="true"></div><header class="top" id="top"></header><main id="app"></main>`);
+  Net.ready = Net.init().then(() => { renderTop(); presence(); });
+  show("home");
+  window.__aurelis = { G, Net, Local };
+})();
+})();
+
+</script>
+</body></html>
