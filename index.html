@@ -360,6 +360,59 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .verdict .score { font-size: 92px; }
 }
 
+/* ---------- Écran de démarrage (interface d'analyse criminelle) ---------- */
+#boot{position:fixed;inset:0;z-index:9999;background:#05080f;color:#9fc3ff;font-family:"IBM Plex Mono",ui-monospace,monospace;overflow:hidden;transition:opacity .7s ease,visibility .7s;display:flex;align-items:center;justify-content:center}
+#boot.out{opacity:0;visibility:hidden}
+#boot *{box-sizing:border-box}
+#boot .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(60,110,200,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(60,110,200,.10) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(circle at 50% 50%,#000 20%,transparent 75%);animation:bgrid 12s linear infinite}
+@keyframes bgrid{to{background-position:44px 44px}}
+#boot .scan{position:absolute;left:0;right:0;height:140px;background:linear-gradient(180deg,transparent,rgba(70,130,255,.10),transparent);animation:bscan 3.2s linear infinite}
+@keyframes bscan{from{top:-140px}to{top:100%}}
+#boot .vig{position:absolute;inset:0;background:radial-gradient(circle,transparent 45%,rgba(0,0,0,.7));pointer-events:none}
+#boot .beacon{position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#c62d36,#c62d36 50%,#1f5fd1 50%,#1f5fd1);background-size:200% 100%;animation:bbeacon 1s steps(2) infinite}
+@keyframes bbeacon{50%{filter:hue-rotate(0) brightness(1.6)}}
+#boot .corner{position:absolute;width:38px;height:38px;border:2px solid #3b7cff;opacity:.8}
+#boot .c1{top:18px;left:18px;border-right:0;border-bottom:0}#boot .c2{top:18px;right:18px;border-left:0;border-bottom:0}
+#boot .c3{bottom:18px;left:18px;border-right:0;border-top:0}#boot .c4{bottom:18px;right:18px;border-left:0;border-top:0}
+#boot .core{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;width:min(560px,92vw);padding:0 12px}
+#boot .hud{width:min(300px,62vw);aspect-ratio:1;position:relative}
+#boot .hud svg{width:100%;height:100%;overflow:visible}
+#boot .r1{transform-origin:150px 150px;animation:bspin 14s linear infinite}
+#boot .r2{transform-origin:150px 150px;animation:bspin 8s linear infinite reverse}
+#boot .r3{transform-origin:150px 150px;animation:bspin 5s linear infinite}
+#boot .sweep{transform-origin:150px 150px;animation:bspin 2.4s linear infinite}
+@keyframes bspin{to{transform:rotate(360deg)}}
+#boot .blip{animation:bblip 2.4s ease-out infinite}
+@keyframes bblip{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+#boot .fp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#boot .fp svg{width:42%;height:auto}
+#boot .fp .ln{stroke-dasharray:60;stroke-dashoffset:60;animation:bdraw 2.2s ease-out forwards}
+@keyframes bdraw{to{stroke-dashoffset:0}}
+#boot .title{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.32em;font-size:clamp(22px,5.4vw,34px);color:#eaf1ff;text-transform:uppercase;text-align:center;text-shadow:0 0 18px rgba(60,120,255,.6)}
+#boot .sub{font-size:11px;letter-spacing:.22em;color:#6f8fc6;text-transform:uppercase;text-align:center;margin-top:-10px}
+#boot .log{width:100%;min-height:118px;font-size:12px;line-height:1.75;color:#8fb2ea;border-left:2px solid #1f5fd1;padding:2px 0 2px 12px}
+#boot .log div{opacity:0;animation:bin .25s forwards;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#boot .log b{color:#3fd08a;font-weight:500}#boot .log em{color:#ff5b66;font-style:normal}
+@keyframes bin{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+#boot .bar{width:100%;height:6px;background:#0f1a30;border:1px solid #213a68;position:relative;overflow:hidden}
+#boot .bar i{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(90deg,#3b7cff 0 8px,#1f5fd1 8px 10px);box-shadow:0 0 14px #3b7cff;transition:width .3s linear}
+#boot .side{position:absolute;top:50%;transform:translateY(-50%);font-size:10px;line-height:1.6;color:#2f4f86;width:150px;height:60vh;overflow:hidden;word-break:break-all;letter-spacing:.08em}
+#boot .side span{display:block;animation:bup 6s linear infinite}
+@keyframes bup{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+#boot .sl{left:42px}#boot .sr{right:42px;text-align:right}
+#boot .tag{position:absolute;font-size:10px;letter-spacing:.2em;color:#5f80b8;text-transform:uppercase}
+#boot .tl{top:34px;left:70px}#boot .tr{top:34px;right:70px;text-align:right}#boot .bl{bottom:34px;left:70px}
+#boot .tr b{color:#ff5b66;font-weight:500;animation:bblink 1s steps(2) infinite}
+@keyframes bblink{50%{opacity:.2}}
+#boot .skip{position:absolute;bottom:26px;right:70px;background:transparent;border:1px solid #2a4a85;color:#8fb2ea;font:inherit;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:7px 14px;cursor:pointer}
+#boot .skip:hover,#boot .skip:focus-visible{background:#12234a;color:#fff;outline:none}
+#boot .grant{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(5,8,15,.82);opacity:0;visibility:hidden;transition:opacity .3s}
+#boot.ok .grant{opacity:1;visibility:visible}
+#boot .grant strong{font-family:"Barlow Condensed",sans-serif;font-size:clamp(30px,8vw,56px);letter-spacing:.3em;color:#3fd08a;text-shadow:0 0 24px rgba(63,208,138,.6);padding-left:.3em}
+#boot .grant small{letter-spacing:.25em;color:#8fb2ea;font-size:12px;text-transform:uppercase}
+@media(max-width:760px){#boot .side{display:none}#boot .tl{display:none}#boot .tr{right:auto;left:0;width:100%;text-align:center;top:30px}#boot .bl{display:none}#boot .skip{right:34px;bottom:22px}#boot .log{font-size:11px;min-height:104px}}
+@media(prefers-reduced-motion:reduce){#boot .r1,#boot .r2,#boot .r3,#boot .sweep,#boot .grid,#boot .scan,#boot .side span{animation:none}}
+
 </style></head><body>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>window.AURELIS_P2P = true;</script>
@@ -1387,6 +1440,75 @@ document.addEventListener("keydown", e => {
   show("home");
   window.__aurelis = { G, Net, Local };
 })();
+})();
+
+/* ---------- Écran de démarrage : 10 s, sans décompte ---------- */
+(function () {
+  "use strict";
+  const TOTAL = 10000;
+  const el = document.createElement("div");
+  el.id = "boot"; el.setAttribute("role", "status"); el.setAttribute("aria-label", "Chargement du système d'analyse criminelle");
+  const hex = () => Array.from({ length: 160 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, "0").toUpperCase()).join(" ");
+  const ticks = Array.from({ length: 36 }, (_, i) => { const a = i * 10 * Math.PI / 180, r1 = 138, r2 = i % 3 ? 144 : 150; return `<line x1="${150 + r1 * Math.sin(a)}" y1="${150 - r1 * Math.cos(a)}" x2="${150 + r2 * Math.sin(a)}" y2="${150 - r2 * Math.cos(a)}"/>`; }).join("");
+  el.innerHTML = `
+    <div class="grid"></div><div class="scan"></div><div class="vig"></div><div class="beacon"></div>
+    <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
+    <div class="side sl" aria-hidden="true"><span>${hex()} ${hex()}</span></div>
+    <div class="side sr" aria-hidden="true"><span>${hex()} ${hex()}</span></div>
+    <div class="tag tl">Brigade criminelle · Terminal 07</div>
+    <div class="tag tr"><b>●</b> Connexion sécurisée</div>
+    <div class="tag bl">Dossier AF-1114 · Confidentiel</div>
+    <div class="core">
+      <div class="hud" aria-hidden="true">
+        <svg viewBox="0 0 300 300" fill="none" stroke="#3b7cff">
+          <circle cx="150" cy="150" r="146" stroke-opacity=".25"/>
+          <g class="r1" stroke-width="1.5" stroke-dasharray="3 7" stroke-opacity=".9"><circle cx="150" cy="150" r="128"/></g>
+          <g class="r2" stroke-width="3" stroke-dasharray="70 40 20 40" stroke="#c62d36" stroke-opacity=".9"><circle cx="150" cy="150" r="112"/></g>
+          <g class="r3" stroke-width="2" stroke-dasharray="120 30"><circle cx="150" cy="150" r="96"/></g>
+          <g stroke-width="1" stroke-opacity=".7">${ticks}</g>
+          <circle cx="150" cy="150" r="70" stroke-opacity=".35"/><circle cx="150" cy="150" r="44" stroke-opacity=".25"/>
+          <path d="M150 20V280M20 150H280" stroke-opacity=".12"/>
+          <g class="sweep"><path d="M150 150 L150 22 A128 128 0 0 1 238 56 Z" fill="#3b7cff" fill-opacity=".16" stroke="none"/><path d="M150 150V22" stroke="#7fb0ff" stroke-width="2"/></g>
+          <circle class="blip" cx="205" cy="92" r="4" fill="#ff5b66" stroke="none"/><circle class="blip" style="animation-delay:.9s" cx="96" cy="196" r="4" fill="#ff5b66" stroke="none"/><circle class="blip" style="animation-delay:1.6s" cx="198" cy="206" r="3" fill="#3fd08a" stroke="none"/>
+        </svg>
+        <div class="fp"><svg viewBox="0 0 80 100" fill="none" stroke="#9fc3ff" stroke-width="2" stroke-linecap="round">
+          <path class="ln" d="M20 40C20 20 60 20 60 40"/><path class="ln" style="animation-delay:.2s" d="M12 52C10 22 70 12 70 50V62"/><path class="ln" style="animation-delay:.4s" d="M28 90C20 76 28 50 40 50C54 50 56 70 52 88"/><path class="ln" style="animation-delay:.6s" d="M18 74C16 60 20 48 30 42"/><path class="ln" style="animation-delay:.8s" d="M40 90V64"/><path class="ln" style="animation-delay:1s" d="M62 74C64 66 63 60 60 54"/>
+        </svg></div>
+      </div>
+      <div class="title">Aurelis</div>
+      <div class="sub">Système d'analyse criminelle</div>
+      <div class="log" id="boot-log" aria-live="off"></div>
+      <div class="bar"><i id="boot-bar"></i></div>
+    </div>
+    <button class="skip" type="button">Passer</button>
+    <div class="grant"><strong>ACCÈS AUTORISÉ</strong><small>Bienvenue, enquêteur</small></div>`;
+  document.body.appendChild(el);
+
+  const log = el.querySelector("#boot-log"), bar = el.querySelector("#boot-bar");
+  const steps = [
+    [300, "Initialisation du terminal sécurisé… <b>OK</b>"],
+    [1500, "Authentification de l'enquêteur… <b>OK</b>"],
+    [2800, "Ouverture du dossier AF-1114 « Laboratoires Aurelis »"],
+    [4000, "Indexation des pièces à conviction… <b>27 pièces</b>"],
+    [5300, "Synchronisation des caméras C1 à C5… <em>C4, C5 : signal perdu</em>"],
+    [6600, "Chargement des relevés, badges et téléphones… <b>OK</b>"],
+    [7800, "Liaison avec les équipes de terrain… <b>OK</b>"],
+    [8800, "Dossier prêt. Deux victimes. Trois coupables à identifier."],
+  ];
+  const timers = [];
+  steps.forEach(([t, h]) => timers.push(setTimeout(() => { const d = document.createElement("div"); d.innerHTML = "› " + h; log.appendChild(d); while (log.children.length > 5) log.removeChild(log.firstChild); }, t)));
+  const t0 = Date.now();
+  const iv = setInterval(() => { const p = Math.min(1, (Date.now() - t0) / (TOTAL - 800)); bar.style.width = (p * 100).toFixed(1) + "%"; }, 120);
+  let done = false;
+  function finish(fast) {
+    if (done) return; done = true;
+    clearInterval(iv); timers.forEach(clearTimeout); bar.style.width = "100%";
+    el.classList.add("ok");
+    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 800); }, fast ? 250 : 800);
+  }
+  timers.push(setTimeout(() => finish(false), TOTAL - 800));
+  el.querySelector(".skip").addEventListener("click", () => finish(true));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") finish(true); });
 })();
 
 </script>
