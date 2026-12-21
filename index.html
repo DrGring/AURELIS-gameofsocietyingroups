@@ -413,6 +413,47 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @media(max-width:760px){#boot .side{display:none}#boot .tl{display:none}#boot .tr{right:auto;left:0;width:100%;text-align:center;top:30px}#boot .bl{display:none}#boot .skip{right:34px;bottom:22px}#boot .log{font-size:11px;min-height:104px}}
 @media(prefers-reduced-motion:reduce){#boot .r1,#boot .r2,#boot .r3,#boot .sweep,#boot .grid,#boot .scan,#boot .side span{animation:none}}
 
+/* ---------- Fond d'interface (HUD) sur toutes les pages ---------- */
+#hudbg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;color:var(--blue);--hl:color-mix(in srgb,var(--blue) 16%,transparent)}
+#app{position:relative;z-index:1}
+#hudbg .g{position:absolute;inset:0;background-image:linear-gradient(var(--hl) 1px,transparent 1px),linear-gradient(90deg,var(--hl) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at 50% 40%,#000 0,rgba(0,0,0,.35) 55%,transparent 85%);-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 0,rgba(0,0,0,.35) 55%,transparent 85%);animation:hgrid 20s linear infinite}
+@keyframes hgrid{to{background-position:48px 48px}}
+#hudbg .s{position:absolute;left:0;right:0;height:180px;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--blue) 11%,transparent),transparent);animation:hscan 7s linear infinite}
+@keyframes hscan{from{top:-180px}to{top:100%}}
+#hudbg .rad{position:absolute;aspect-ratio:1;opacity:.5}
+#hudbg .rad svg{width:100%;height:100%;overflow:visible}
+#hudbg .rad.a{width:min(620px,70vw);right:-160px;bottom:-170px}
+#hudbg .rad.b{width:min(300px,50vw);left:-90px;top:20vh;opacity:.38}
+#hudbg .rot{transform-origin:150px 150px;animation:hspin 40s linear infinite}
+#hudbg .rot.r{animation-duration:26s;animation-direction:reverse}
+#hudbg .rot.f{animation-duration:9s}
+@keyframes hspin{to{transform:rotate(360deg)}}
+#hudbg .red{stroke:var(--red)}
+#hudbg .tg{position:absolute;width:46px;height:46px;border:1.5px solid var(--red);border-radius:50%;opacity:0;animation:htg 9s ease-in-out infinite}
+#hudbg .tg::before,#hudbg .tg::after{content:"";position:absolute;background:var(--red)}
+#hudbg .tg::before{left:50%;top:-8px;bottom:-8px;width:1.5px;transform:translateX(-50%)}
+#hudbg .tg::after{top:50%;left:-8px;right:-8px;height:1.5px;transform:translateY(-50%)}
+#hudbg .tg.t1{left:12%;top:68%}#hudbg .tg.t2{left:78%;top:22%;animation-delay:3s;border-color:var(--blue)}#hudbg .tg.t3{left:60%;top:80%;animation-delay:6s}
+@keyframes htg{0%{opacity:0;transform:scale(1.8)}12%{opacity:.55;transform:scale(1)}40%{opacity:.55;transform:scale(1)}55%,100%{opacity:0;transform:scale(.85)}}
+#hudbg .hx{position:absolute;top:96px;bottom:40px;width:120px;overflow:hidden;font:10px/1.7 var(--f-mono);letter-spacing:.1em;color:color-mix(in srgb,var(--blue) 40%,transparent);word-break:break-all;mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
+#hudbg .hx span{display:block;animation:hup 40s linear infinite}
+#hudbg .hx.l{left:14px}#hudbg .hx.rr{right:14px;text-align:right}
+@keyframes hup{to{transform:translateY(-50%)}}
+#hudbg .co{position:absolute;width:30px;height:30px;border:2px solid color-mix(in srgb,var(--blue) 55%,transparent)}
+#hudbg .co.c1{top:70px;left:8px;border-right:0;border-bottom:0}#hudbg .co.c2{top:70px;right:8px;border-left:0;border-bottom:0}
+#hudbg .co.c3{bottom:8px;left:8px;border-right:0;border-top:0}#hudbg .co.c4{bottom:8px;right:8px;border-left:0;border-top:0}
+#hudbg .lb{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font:10px var(--f-mono);letter-spacing:.3em;text-transform:uppercase;color:color-mix(in srgb,var(--blue) 55%,transparent);white-space:nowrap}
+#hudbg .lb b{color:var(--red);font-weight:500;animation:hbl 1.4s steps(2) infinite}
+@keyframes hbl{50%{opacity:.2}}
+@media(max-width:1280px){#hudbg .hx{display:none}}
+@media(max-width:700px){#hudbg .lb{display:none}#hudbg .co.c1,#hudbg .co.c2{top:64px}}
+@media(prefers-reduced-motion:reduce){#hudbg *{animation:none!important}}
+
+/* ---------- Globe numérisé en fond ---------- */
+#globe{position:fixed;z-index:0;pointer-events:none;left:50%;top:52%;width:min(980px,118vmin);height:min(980px,118vmin);transform:translate(-50%,-50%);opacity:1;color:var(--blue)}
+#hudbg .rad.a{display:none}
+@media(max-width:760px){#globe{top:46%;width:150vw;height:150vw;opacity:.4}}
+
 </style></head><body>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>window.AURELIS_P2P = true;</script>
@@ -1435,6 +1476,7 @@ document.addEventListener("keydown", e => {
 /* ====================== Démarrage ====================== */
 (function boot() {
   const th = ls.get("aurelis_theme"); if (th) document.documentElement.dataset.theme = th;
+  (() => { const hex = () => Array.from({ length: 140 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, "0").toUpperCase()).join(" "); document.body.insertAdjacentHTML("afterbegin", `<div id="hudbg" aria-hidden="true"><div class="g"></div><div class="s"></div><div class="rad a"><svg viewBox="0 0 300 300" fill="none" stroke="currentColor"><circle cx="150" cy="150" r="146" stroke-opacity=".4"/><g class="rot" stroke-width="1.5" stroke-dasharray="3 8"><circle cx="150" cy="150" r="128"/></g><g class="rot r red" stroke-width="3" stroke-dasharray="70 40 20 40"><circle cx="150" cy="150" r="112"/></g><g class="rot" stroke-width="2" stroke-dasharray="120 30"><circle cx="150" cy="150" r="96"/></g><g stroke-width="1" stroke-opacity=".7">${Array.from({length:36},(_,i)=>{const t=i*10*Math.PI/180,r=i%3?144:152;return `<line x1="${150+136*Math.sin(t)}" y1="${150-136*Math.cos(t)}" x2="${150+r*Math.sin(t)}" y2="${150-r*Math.cos(t)}"/>`}).join("")}</g><circle cx="150" cy="150" r="64" stroke-opacity=".4"/><circle cx="150" cy="150" r="32" stroke-opacity=".3"/><path d="M150 4V296M4 150H296" stroke-opacity=".2"/><g class="rot f"><path d="M150 150L150 22A128 128 0 0 1 238 56Z" fill="currentColor" fill-opacity=".14" stroke="none"/><path d="M150 150V22" stroke-width="1.5"/></g></svg></div><div class="rad b"><svg viewBox="0 0 300 300" fill="none" stroke="currentColor"><circle cx="150" cy="150" r="146" stroke-opacity=".4"/><g class="rot" stroke-width="1.5" stroke-dasharray="3 8"><circle cx="150" cy="150" r="128"/></g><g class="rot r red" stroke-width="3" stroke-dasharray="70 40 20 40"><circle cx="150" cy="150" r="112"/></g><g class="rot" stroke-width="2" stroke-dasharray="120 30"><circle cx="150" cy="150" r="96"/></g><g stroke-width="1" stroke-opacity=".7">${Array.from({length:36},(_,i)=>{const t=i*10*Math.PI/180,r=i%3?144:152;return `<line x1="${150+136*Math.sin(t)}" y1="${150-136*Math.cos(t)}" x2="${150+r*Math.sin(t)}" y2="${150-r*Math.cos(t)}"/>`}).join("")}</g><circle cx="150" cy="150" r="64" stroke-opacity=".4"/><circle cx="150" cy="150" r="32" stroke-opacity=".3"/><path d="M150 4V296M4 150H296" stroke-opacity=".2"/><g class="rot f"><path d="M150 150L150 22A128 128 0 0 1 238 56Z" fill="currentColor" fill-opacity=".14" stroke="none"/><path d="M150 150V22" stroke-width="1.5"/></g></svg></div><i class="tg t1"></i><i class="tg t2"></i><i class="tg t3"></i><div class="hx l"><span>${hex()} ${hex()}</span></div><div class="hx rr"><span>${hex()} ${hex()}</span></div><i class="co c1"></i><i class="co c2"></i><i class="co c3"></i><i class="co c4"></i><div class="lb"><b>●</b> Terminal 07 · Dossier AF-1114 · Liaison sécurisée</div></div>`); })();
   document.body.insertAdjacentHTML("afterbegin", `<div class="beacon" aria-hidden="true"></div><header class="top" id="top"></header><main id="app"></main>`);
   Net.ready = Net.init().then(() => { renderTop(); presence(); });
   show("home");
@@ -1509,6 +1551,85 @@ document.addEventListener("keydown", e => {
   timers.push(setTimeout(() => finish(false), TOTAL - 800));
   el.querySelector(".skip").addEventListener("click", () => finish(true));
   document.addEventListener("keydown", e => { if (e.key === "Escape") finish(true); });
+})();
+
+/* ---------- Globe terrestre numérisé (fond de toutes les pages) ---------- */
+(function () {
+  "use strict";
+  const cv = document.createElement("canvas");
+  cv.id = "globe"; cv.setAttribute("aria-hidden", "true");
+  document.body.insertAdjacentElement("afterbegin", cv);
+  const ctx = cv.getContext("2d"); if (!ctx) return;
+  const LAND = [
+    [[-168,66],[-140,70],[-95,72],[-80,68],[-62,60],[-55,50],[-67,44],[-76,35],[-81,25],[-97,26],[-105,20],[-95,16],[-84,9],[-78,8],[-90,14],[-105,23],[-117,32],[-124,40],[-125,49],[-135,58],[-150,60],[-165,60]],
+    [[-55,60],[-45,60],[-20,70],[-20,82],[-60,82],[-70,76]],
+    [[-78,8],[-60,10],[-50,0],[-35,-6],[-40,-22],[-48,-28],[-58,-38],[-66,-46],[-72,-54],[-75,-45],[-72,-30],[-70,-18],[-81,-5]],
+    [[-10,36],[-9,43],[-2,48],[-5,50],[5,54],[10,58],[5,62],[15,69],[28,71],[40,67],[40,55],[30,46],[28,41],[22,37],[12,38],[0,38]],
+    [[-17,21],[-10,35],[10,37],[32,31],[35,28],[43,12],[51,12],[40,-3],[40,-15],[33,-27],[20,-35],[12,-18],[9,-1],[8,5],[-8,4],[-17,14]],
+    [[28,41],[40,55],[40,67],[60,70],[100,78],[140,72],[180,68],[170,60],[140,52],[142,46],[130,35],[122,30],[120,22],[108,18],[105,10],[100,2],[98,15],[92,22],[80,10],[73,20],[67,25],[57,25],[50,30],[56,18],[43,13],[35,28],[36,36]],
+    [[114,-22],[122,-18],[136,-12],[142,-11],[153,-26],[150,-37],[140,-38],[130,-32],[115,-34]],
+    [[-6,50],[2,52],[-1,58],[-6,58],[-5,54]], [[130,31],[141,36],[142,44],[135,35]], [[95,5],[106,-6],[120,-9],[140,-3],[120,2],[104,2]]
+  ];
+  const inPoly = (x, y, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const R = Math.PI / 180, dots = [];
+  for (let lat = -80; lat <= 84; lat += 2.6) { const st = 2.6 / Math.max(.18, Math.cos(lat * R)); for (let lon = -180; lon < 180; lon += st) if (LAND.some(p => inPoly(lon, lat, p))) dots.push([lat * R, lon * R]); }
+  const CITIES = [[48.85, 2.35], [51.5, -.12], [40.7, -74], [35.7, 139.7], [-33.9, 151.2], [-23.5, -46.6], [30, 31.2], [55.7, 37.6], [19, 72.8], [1.3, 103.8], [37.8, -122.4]];
+  const ARCS = [[0, 2], [0, 3], [1, 5], [2, 10], [0, 6], [7, 4], [3, 9], [0, 8]];
+  const sph = (lat, lon, rot) => { const l = lon + rot, cl = Math.cos(lat); return [cl * Math.sin(l), Math.sin(lat), cl * Math.cos(l)]; };
+  const tilt = 20 * R, ct = Math.cos(tilt), st2 = Math.sin(tilt);
+  const proj = v => { const y = v[1] * ct - v[2] * st2, z = v[1] * st2 + v[2] * ct; return [v[0], y, z]; };
+  let W = 0, rot = 0, col = "#1f5fd1", red = "#c62d36", last = 0, tc = 0;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function size() { const d = Math.min(devicePixelRatio || 1, 2), r = cv.getBoundingClientRect(); W = r.width; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); ctx.setTransform(d, 0, 0, d, 0, 0); }
+  const rgba = (c, a) => { ctx.globalAlpha = a; return c; };
+  function draw(t) {
+    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    if (t - tc > 1000) { const cs = getComputedStyle(document.documentElement); col = cs.getPropertyValue("--blue").trim() || col; red = cs.getPropertyValue("--red").trim() || red; tc = t; }
+    const k = dark ? 1 : .9, c = W / 2, r = W * .42;
+    ctx.clearRect(0, 0, W, W);
+    // halo
+    const g = ctx.createRadialGradient(c, c, r * .8, c, c, r * 1.18); g.addColorStop(0, "rgba(0,0,0,0)");
+    ctx.globalAlpha = (dark ? .16 : .05); g.addColorStop(.35, col); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, r * 1.18, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+    // anneaux extérieurs
+    ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(col, .55 * k); ctx.beginPath(); ctx.arc(c, c, r, 0, 7); ctx.stroke();
+    ctx.setLineDash([2, 9]); ctx.strokeStyle = rgba(col, .45 * k); ctx.beginPath(); ctx.arc(c, c, r * 1.08, 0, 7); ctx.stroke();
+    ctx.setLineDash([60, 30, 14, 30]); ctx.lineDashOffset = -t / 40; ctx.strokeStyle = rgba(red, .6 * k); ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(c, c, r * 1.14, 0, 7); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineWidth = 1;
+    // graticule
+    ctx.strokeStyle = rgba(col, .30 * k);
+    for (let lat = -60; lat <= 60; lat += 30) { ctx.beginPath(); let on = false; for (let lon = -180; lon <= 180; lon += 5) { const p = proj(sph(lat * R, lon * R, rot)); if (p[2] > 0) { const x = c + p[0] * r, y = c - p[1] * r; on ? ctx.lineTo(x, y) : ctx.moveTo(x, y); on = true; } else on = false; } ctx.stroke(); }
+    for (let lon = 0; lon < 360; lon += 30) { ctx.beginPath(); let on = false; for (let lat = -90; lat <= 90; lat += 5) { const p = proj(sph(lat * R, lon * R, rot)); if (p[2] > 0) { const x = c + p[0] * r, y = c - p[1] * r; on ? ctx.lineTo(x, y) : ctx.moveTo(x, y); on = true; } else on = false; } ctx.stroke(); }
+    // méridien balayé
+    const sw = ((t / 3500) % 1) * 2 * Math.PI; ctx.strokeStyle = rgba(col, .55 * k); ctx.lineWidth = 1.5; ctx.beginPath(); let on = false;
+    for (let lat = -90; lat <= 90; lat += 4) { const p = proj(sph(lat * R, 0, sw)); if (p[2] > 0) { const x = c + p[0] * r, y = c - p[1] * r; on ? ctx.lineTo(x, y) : ctx.moveTo(x, y); on = true; } else on = false; } ctx.stroke(); ctx.lineWidth = 1;
+    // continents (points)
+    ctx.fillStyle = col;
+    for (const [la, lo] of dots) { const p = proj(sph(la, lo, rot)); const z = p[2]; if (z < -.05) { continue; } ctx.globalAlpha = Math.min(1, .3 + .8 * Math.max(0, z)) * k; const s = 1.6 + 2.2 * Math.max(0, z); ctx.fillRect(c + p[0] * r - s / 2, c - p[1] * r - s / 2, s, s); }
+    // arcs de connexion
+    ARCS.forEach(([a, b], i) => {
+      const A = CITIES[a], B = CITIES[b], va = sph(A[0] * R, A[1] * R, 0), vb = sph(B[0] * R, B[1] * R, 0);
+      const dot = va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2], om = Math.acos(Math.max(-1, Math.min(1, dot))), so = Math.sin(om) || 1;
+      const prog = ((t / 5000 + i * .37) % 1);
+      ctx.beginPath(); let started = false, head = null;
+      for (let s = 0; s <= 1; s += .03) {
+        const w1 = Math.sin((1 - s) * om) / so, w2 = Math.sin(s * om) / so, lift = 1 + .22 * Math.sin(Math.PI * s);
+        let v = [(va[0] * w1 + vb[0] * w2) * lift, (va[1] * w1 + vb[1] * w2) * lift, (va[2] * w1 + vb[2] * w2) * lift];
+        const cr = Math.cos(rot), sr = Math.sin(rot); v = [v[0] * cr + v[2] * sr, v[1], -v[0] * sr + v[2] * cr];
+        const p = proj(v); if (p[2] > 0 || Math.hypot(p[0], p[1]) < 1) { const x = c + p[0] * r, y = c - p[1] * r; started ? ctx.lineTo(x, y) : ctx.moveTo(x, y); started = true; if (s <= prog) head = [x, y]; } else started = false;
+      }
+      ctx.globalAlpha = .35 * k; ctx.strokeStyle = red; ctx.stroke();
+      if (head) { ctx.globalAlpha = .95 * k; ctx.fillStyle = red; ctx.beginPath(); ctx.arc(head[0], head[1], 2.6, 0, 7); ctx.fill(); }
+    });
+    // villes + pulsations
+    CITIES.forEach(([la, lo], i) => { const p = proj(sph(la * R, lo * R, rot)); if (p[2] <= .02) return; const x = c + p[0] * r, y = c - p[1] * r, ph = ((t / 1800) + i * .23) % 1;
+      ctx.fillStyle = red; ctx.globalAlpha = .95 * k; ctx.beginPath(); ctx.arc(x, y, 2.8, 0, 7); ctx.fill();
+      ctx.strokeStyle = red; ctx.globalAlpha = (1 - ph) * .7 * k; ctx.beginPath(); ctx.arc(x, y, 3 + ph * 16, 0, 7); ctx.stroke(); });
+    ctx.globalAlpha = 1;
+  }
+  function frame(t) { requestAnimationFrame(frame); if (document.hidden) return; if (t - last < 33) return; rot += (t - last) * .00009; last = t; draw(t); }
+  size(); addEventListener("resize", () => { size(); if (reduce) draw(0); });
+  if (reduce) draw(0); else requestAnimationFrame(frame);
 })();
 
 </script>
